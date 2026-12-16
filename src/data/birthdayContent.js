@@ -1,0 +1,15 @@
+export const JOURNEY_CHAPTERS = [
+  { id: 'portal', label: '3D Opening' },
+  { id: 'hero', label: 'Reveal' },
+  { id: 'museum', label: 'Museum' },
+  { id: 'time-machine', label: 'Time' },
+  { id: 'world-map', label: 'World' },
+  { id: 'surprise-doors', label: 'Doors' },
+  { id: 'secret-rooms', label: 'Rooms' },
+  { id: 'wishes', label: 'Wishes' },
+  { id: 'quotes', label: 'Quotes' },
+  { id: 'gallery', label: 'Gallery' },
+  { id: 'through-moments', label: 'Journey' },
+  { id: 'cake', label: 'Cake' },
+  { id: 'finale', label: 'Finale' },
+];
