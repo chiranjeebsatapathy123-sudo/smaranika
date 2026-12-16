@@ -1,61 +1,53 @@
 /**
- * Partitions discovered unique photographs into separate, non-overlapping collections
- * so every room, island, destination, and page section showcases fresh photographs
- * rather than repeating the same pool everywhere.
+ * Organizes all unique uploaded photographs so:
+ * 1) `photoGallery` displays the complete non-entrance collection (all 20 portraits) with newly added photos first.
+ * 2) The four interactive 3D worlds (`museumRoom1`, `timeMachineMemories`, `worldMapIsland`, and `worldOfMoments` / `highlights`)
+ *    each receive a generous, completely separate set of 5 unique photographs with zero overlap between hubs.
  */
 export function partitionPhotos(allPhotos = []) {
   const entrance = allPhotos.find((p) => p.isEntrance) || allPhotos[0] || null;
   let pool = allPhotos.filter((p) => (entrance ? p.id !== entrance.id : true));
 
-  // 9 dedicated slots covering all 20 non-entrance photos cleanly with zero overlap
-  const keys = [
-    'photoGallery',
-    'museumRoom1',
-    'timeMachineMemories',
-    'worldMapIsland',
-    'worldOfMoments',
-    'birthdayTimeline',
-    'throughTheMoments',
-    'surprisesAndPuzzle',
-    'finaleSlideshow',
-  ];
+  const newlyDiscovered = pool.filter((p) => p.url.includes('discovered-'));
+  const classicPool = pool.filter((p) => !p.url.includes('discovered-'));
+  const completeCollection = [...newlyDiscovered, ...classicPool];
 
-  const buckets = Object.fromEntries(keys.map((k) => [k, []]));
-
-  if (pool.length === 0) {
-    return { entrance, ...buckets };
-  }
-
-  // Reserve the white dress photo (birthday-photo-5) & yellow kurta photo (883957)
-  // directly for finaleSlideshow while keeping every bucket 100% separate.
+  // Reserve white (birthday-photo-5) & yellow (883957) outfits for highlights/finale first
   const whitePhoto = pool.find((p) => p.url.includes('birthday-photo-5'));
   const yellowPhoto = pool.find((p) => p.url.includes('883957'));
-  if (whitePhoto && yellowPhoto) {
-    buckets.finaleSlideshow.push(whitePhoto, yellowPhoto);
-    pool = pool.filter((p) => p.id !== whitePhoto.id && p.id !== yellowPhoto.id);
-    // Prioritize newly discovered photographs into photoGallery first so all newly uploaded photos are front-and-center
-    const dealKeys = keys.filter((k) => k !== 'finaleSlideshow');
-    const newlyDiscovered = pool.filter((p) => p.url.includes('discovered-'));
-    const classicPool = pool.filter((p) => !p.url.includes('discovered-'));
-    const orderedPool = [...newlyDiscovered, ...classicPool];
+  const reserved = [whitePhoto, yellowPhoto].filter(Boolean);
+  const remaining = completeCollection.filter(
+    (p) => !reserved.some((r) => r.id === p.id)
+  );
 
-    orderedPool.forEach((photo, idx) => {
-      buckets[dealKeys[idx % dealKeys.length]].push(photo);
-    });
-  } else {
-    pool.forEach((photo, idx) => {
-      buckets[keys[idx % keys.length]].push(photo);
-    });
-  }
+  // Deal remaining photos across the 4 separate 5-photo wings
+  const wingKeys = ['museumRoom1', 'timeMachineMemories', 'worldMapIsland', 'highlights'];
+  const wings = Object.fromEntries(wingKeys.map((k) => [k, []]));
+  wings.highlights.push(...reserved);
 
-  for (const k of keys) {
-    if (buckets[k].length === 0) {
-      buckets[k] = [pool[0] || whitePhoto || yellowPhoto].filter(Boolean);
+  remaining.forEach((photo) => {
+    // Pick the wing with fewest items so each wing gets 5 distinct photos cleanly
+    wingKeys.sort((a, b) => wings[a].length - wings[b].length);
+    wings[wingKeys[0]].push(photo);
+  });
+
+  // Fallback only if total collection is < 4 photos
+  for (const k of wingKeys) {
+    if (wings[k].length === 0 && completeCollection.length > 0) {
+      wings[k] = [completeCollection[0]];
     }
   }
 
   return {
     entrance,
-    ...buckets,
+    photoGallery: completeCollection,
+    museumRoom1: wings.museumRoom1,
+    timeMachineMemories: wings.timeMachineMemories,
+    worldMapIsland: wings.worldMapIsland,
+    worldOfMoments: wings.highlights,
+    birthdayTimeline: wings.highlights,
+    throughTheMoments: wings.highlights,
+    surprisesAndPuzzle: wings.highlights,
+    finaleSlideshow: wings.highlights,
   };
 }

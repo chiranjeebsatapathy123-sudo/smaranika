@@ -82,8 +82,8 @@ export default function MemoryIslandView({
         )}
       </motion.div>
 
-      {/* Island Floating Frames Grid (Distinct from WorldOfMoments3D) */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2" style={{ perspective: '1000px' }}>
+      {/* Island Floating Frames Grid */}
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" style={{ perspective: '1000px' }}>
         {photos.map((photo, idx) => (
           <motion.button
             key={photo.id}

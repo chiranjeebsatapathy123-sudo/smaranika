@@ -114,6 +114,34 @@ export default function Dest2Memories({
               <Expand className="h-3.5 w-3.5" /> Fullscreen
             </button>
           </div>
+
+          {/* All Dedicated Hologram Photos Strip */}
+          {photos.length > 1 && (
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 border-t border-champagne-300/15 pt-4">
+              {photos.map((p, i) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playSoftClick();
+                    setIdx(i);
+                    setAutoPlay(false);
+                  }}
+                  className={`h-14 w-12 overflow-hidden rounded-xl border transition ${
+                    i === safeIdx
+                      ? 'scale-110 border-sky-300 shadow-gold'
+                      : 'border-champagne-300/25 opacity-65 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={p.url}
+                    alt={p.caption || `Memory ${i + 1}`}
+                    className={`h-full w-full object-cover ${p.objectPos || 'object-top'}`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

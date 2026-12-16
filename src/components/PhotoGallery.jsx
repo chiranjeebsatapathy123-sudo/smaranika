@@ -69,16 +69,26 @@ function TiltPhotoCard({ item, idx, onOpen, children }) {
 export default function PhotoGallery({ photos = [], secretNode }) {
   const [activeLightboxIndex, setActiveLightboxIndex] = useState(null);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'slideshow'
+  const [filterTab, setFilterTab] = useState('all'); // 'all' | 'new' | 'classic'
   const [slideIdx, setSlideIdx] = useState(0);
   const [playingSlide, setPlayingSlide] = useState(true);
 
+  const newlyAddedPhotos = photos.filter((p) => p.url.includes('discovered-'));
+  const classicPhotos = photos.filter((p) => !p.url.includes('discovered-'));
+  const displayedPhotos =
+    filterTab === 'new' && newlyAddedPhotos.length > 0
+      ? newlyAddedPhotos
+      : filterTab === 'classic' && classicPhotos.length > 0
+      ? classicPhotos
+      : photos;
+
   useEffect(() => {
-    if (viewMode !== 'slideshow' || !playingSlide || photos.length <= 1) return undefined;
+    if (viewMode !== 'slideshow' || !playingSlide || displayedPhotos.length <= 1) return undefined;
     const t = window.setInterval(() => {
-      setSlideIdx((p) => (p + 1) % photos.length);
+      setSlideIdx((p) => (p + 1) % displayedPhotos.length);
     }, 3200);
     return () => clearInterval(t);
-  }, [viewMode, playingSlide, photos.length]);
+  }, [viewMode, playingSlide, displayedPhotos.length]);
 
   const openLightbox = (idx) => {
     audioEngine.playSoftClick();
@@ -92,19 +102,19 @@ export default function PhotoGallery({ photos = [], secretNode }) {
 
   const showPrev = (e) => {
     e?.stopPropagation();
-    if (photos.length === 0) return;
+    if (displayedPhotos.length === 0) return;
     audioEngine.playSoftClick();
     setActiveLightboxIndex((prev) =>
-      prev === null ? 0 : (prev - 1 + photos.length) % photos.length
+      prev === null ? 0 : (prev - 1 + displayedPhotos.length) % displayedPhotos.length
     );
   };
 
   const showNext = (e) => {
     e?.stopPropagation();
-    if (photos.length === 0) return;
+    if (displayedPhotos.length === 0) return;
     audioEngine.playSoftClick();
     setActiveLightboxIndex((prev) =>
-      prev === null ? 0 : (prev + 1) % photos.length
+      prev === null ? 0 : (prev + 1) % displayedPhotos.length
     );
   };
 
@@ -114,21 +124,21 @@ export default function PhotoGallery({ photos = [], secretNode }) {
       if (e.key === 'Escape') setActiveLightboxIndex(null);
       if (e.key === 'ArrowLeft') {
         setActiveLightboxIndex((prev) =>
-          prev === null ? 0 : (prev - 1 + photos.length) % photos.length
+          prev === null ? 0 : (prev - 1 + displayedPhotos.length) % displayedPhotos.length
         );
       }
       if (e.key === 'ArrowRight') {
         setActiveLightboxIndex((prev) =>
-          prev === null ? 0 : (prev + 1) % photos.length
+          prev === null ? 0 : (prev + 1) % displayedPhotos.length
         );
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeLightboxIndex, photos.length]);
+  }, [activeLightboxIndex, displayedPhotos.length]);
 
   const activePhoto =
-    activeLightboxIndex !== null ? photos[activeLightboxIndex] : null;
+    activeLightboxIndex !== null ? displayedPhotos[activeLightboxIndex] : null;
 
   return (
     <section
@@ -187,28 +197,61 @@ export default function PhotoGallery({ photos = [], secretNode }) {
           </button>
         </div>
 
+        {/* Collection Filter Tabs */}
+        {photos.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            {[
+              { id: 'all', label: `All Portraits (${photos.length})` },
+              ...(newlyAddedPhotos.length > 0
+                ? [{ id: 'new', label: `Newly Added (${newlyAddedPhotos.length})` }]
+                : []),
+              ...(classicPhotos.length > 0
+                ? [{ id: 'classic', label: `Classic Collection (${classicPhotos.length})` }]
+                : []),
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  audioEngine.playSoftClick();
+                  setFilterTab(tab.id);
+                  setSlideIdx(0);
+                  setActiveLightboxIndex(null);
+                }}
+                className={`rounded-full px-3.5 py-1 text-[11px] font-semibold transition ${
+                  filterTab === tab.id
+                    ? 'gold-shimmer-btn text-obsidian shadow-gold'
+                    : 'border border-champagne-300/25 bg-obsidian/55 text-champagne-200/80 hover:border-champagne-300'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {secretNode && <div className="mt-4 flex justify-center">{secretNode}</div>}
       </motion.div>
 
-      {viewMode === 'slideshow' && photos.length > 0 ? (
+      {viewMode === 'slideshow' && displayedPhotos.length > 0 ? (
         <div className="mx-auto mt-12 max-w-xl" style={{ perspective: '1200px' }}>
           <div className="luxury-glass-gold relative overflow-hidden rounded-3xl p-4 sm:p-6">
             <div
-              onClick={() => openLightbox(slideIdx % photos.length)}
+              onClick={() => openLightbox(slideIdx % displayedPhotos.length)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  openLightbox(slideIdx % photos.length);
+                  openLightbox(slideIdx % displayedPhotos.length);
                 }
               }}
               className="relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-2xl border border-champagne-300/30 bg-obsidian/80"
             >
               <AnimatePresence mode="wait">
-                {photos[slideIdx % photos.length] && (
+                {displayedPhotos[slideIdx % displayedPhotos.length] && (
                   <motion.div
-                    key={photos[slideIdx % photos.length].id}
+                    key={displayedPhotos[slideIdx % displayedPhotos.length].id}
                     initial={{ opacity: 0, scale: 1.05, rotateY: 6 }}
                     animate={{ opacity: 1, scale: 1, rotateY: 0 }}
                     exit={{ opacity: 0, scale: 0.96, rotateY: -6 }}
@@ -216,13 +259,13 @@ export default function PhotoGallery({ photos = [], secretNode }) {
                     className="h-full w-full"
                   >
                     <img
-                      src={photos[slideIdx % photos.length].url}
-                      alt={photos[slideIdx % photos.length].caption}
+                      src={displayedPhotos[slideIdx % displayedPhotos.length].url}
+                      alt={displayedPhotos[slideIdx % displayedPhotos.length].caption}
                       className={`photo-crisp h-full w-full ${
-                        photos[slideIdx % photos.length].isEntrance ||
-                        photos[slideIdx % photos.length].slotKey === 'eye'
+                        displayedPhotos[slideIdx % displayedPhotos.length].isEntrance ||
+                        displayedPhotos[slideIdx % displayedPhotos.length].slotKey === 'eye'
                           ? 'object-contain p-3'
-                          : `object-cover ${photos[slideIdx % photos.length].objectPos || 'object-top'}`
+                          : `object-cover ${displayedPhotos[slideIdx % displayedPhotos.length].objectPos || 'object-top'}`
                       }`}
                     />
                   </motion.div>
@@ -234,7 +277,7 @@ export default function PhotoGallery({ photos = [], secretNode }) {
             </div>
 
             <p className="mt-4 text-center font-display text-2xl italic text-champagne-100">
-              &ldquo;{photos[slideIdx % photos.length]?.caption}&rdquo;
+              &ldquo;{displayedPhotos[slideIdx % displayedPhotos.length]?.caption}&rdquo;
             </p>
 
             <div className="mt-4 flex items-center justify-center gap-3">
@@ -242,7 +285,7 @@ export default function PhotoGallery({ photos = [], secretNode }) {
                 type="button"
                 onClick={() => {
                   audioEngine.playSoftClick();
-                  setSlideIdx((p) => (p - 1 + photos.length) % photos.length);
+                  setSlideIdx((p) => (p - 1 + displayedPhotos.length) % displayedPhotos.length);
                 }}
                 aria-label="Previous slide"
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-champagne-300/35 bg-obsidian/65 text-champagne-100"
@@ -261,7 +304,7 @@ export default function PhotoGallery({ photos = [], secretNode }) {
                 type="button"
                 onClick={() => {
                   audioEngine.playSoftClick();
-                  setSlideIdx((p) => (p + 1) % photos.length);
+                  setSlideIdx((p) => (p + 1) % displayedPhotos.length);
                 }}
                 aria-label="Next slide"
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-champagne-300/35 bg-obsidian/65 text-champagne-100"
@@ -275,11 +318,11 @@ export default function PhotoGallery({ photos = [], secretNode }) {
         /* Floating 3D Gallery Grid (read-only for Birthday Girl Mode) */
         <div
           className={`mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 ${
-            photos.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+            displayedPhotos.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
           }`}
           style={{ perspective: '1200px' }}
         >
-          {photos.map((item, idx) => (
+          {displayedPhotos.map((item, idx) => (
             <TiltPhotoCard key={item.id} item={item} idx={idx} onOpen={() => openLightbox(idx)}>
               <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-champagne-300/25 bg-burgundy-950">
                 <LazyFadeImage
@@ -372,7 +415,7 @@ export default function PhotoGallery({ photos = [], secretNode }) {
                   &ldquo;{activePhoto.caption}&rdquo;
                 </p>
                 <span className="text-xs uppercase tracking-[0.2em] text-champagne-300/80">
-                  {activeLightboxIndex + 1} / {photos.length}
+                  {activeLightboxIndex + 1} / {displayedPhotos.length}
                 </span>
               </div>
             </motion.div>

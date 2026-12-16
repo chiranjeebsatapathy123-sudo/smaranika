@@ -247,6 +247,33 @@ export default function MuseumRoom1Photo({
         </div>
       )}
 
+      {/* Museum Thumbnail Strip */}
+      {photos.length > 1 && (
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          {photos.map((p, i) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                audioEngine.playSoftClick();
+                setSelectedIdx(i);
+              }}
+              className={`h-14 w-12 overflow-hidden rounded-xl border transition ${
+                i === safeIdx
+                  ? 'scale-110 border-champagne-300 shadow-gold'
+                  : 'border-champagne-300/25 opacity-65 hover:opacity-100'
+              }`}
+            >
+              <img
+                src={p.url}
+                alt={p.caption || `Exhibit ${i + 1}`}
+                className={`h-full w-full object-cover ${p.objectPos || 'object-top'}`}
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Fullscreen Lightbox */}
       <AnimatePresence>
         {fullscreen && activePhoto && (
