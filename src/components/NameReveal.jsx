@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 
 export default function NameReveal({ herName }) {
   const fullPhrase = `Happy Birthday, ${herName}`;
-  const characters = Array.from(fullPhrase);
+  const words = fullPhrase.split(/\s+/).filter(Boolean);
 
   return (
     <motion.div
@@ -31,26 +31,32 @@ export default function NameReveal({ herName }) {
 
       <div
         aria-label={fullPhrase}
-        className="flex flex-wrap items-center justify-center font-script text-4xl leading-tight sm:text-6xl md:text-7xl"
+        className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-script text-4xl leading-snug sm:gap-x-4 sm:text-6xl md:text-7xl"
       >
-        {characters.map((ch, idx) => (
-          <motion.span
-            key={`${ch}-${idx}`}
-            initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{
-              duration: 0.5,
-              delay: 0.28 + idx * 0.032,
-              ease: 'easeOut',
-            }}
-            className="inline-block bg-gradient-to-b from-champagne-100 via-champagne-300 to-champagne-500 bg-clip-text text-transparent"
-            style={{
-              textShadow: '0 0 28px rgba(230, 194, 122, 0.42)',
-              whiteSpace: ch === ' ' ? 'pre' : 'normal',
-            }}
-          >
-            {ch}
-          </motion.span>
+        {words.map((word, wIdx) => (
+          <span key={`nw-${wIdx}`} className="inline-flex whitespace-nowrap">
+            {Array.from(word).map((ch, cIdx) => {
+              const idx = wIdx * 6 + cIdx;
+              return (
+                <motion.span
+                  key={`${wIdx}-${cIdx}-${ch}`}
+                  initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  transition={{
+                    duration: 0.5,
+                    delay: 0.28 + idx * 0.032,
+                    ease: 'easeOut',
+                  }}
+                  className="inline-block bg-gradient-to-b from-champagne-100 via-champagne-300 to-champagne-500 bg-clip-text px-[0.5px] text-transparent"
+                  style={{
+                    textShadow: '0 0 28px rgba(230, 194, 122, 0.42)',
+                  }}
+                >
+                  {ch}
+                </motion.span>
+              );
+            })}
+          </span>
         ))}
       </div>
 

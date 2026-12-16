@@ -253,33 +253,42 @@ export default function BirthdayHero({
 
           <h1
             aria-label={`HAPPY BIRTHDAY ${herName}`}
-            className="relative z-10 flex flex-wrap items-center justify-center font-display text-4xl font-bold uppercase leading-[1.08] tracking-wide sm:text-6xl md:text-7xl"
+            className="relative z-10 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 font-display text-4xl font-bold uppercase leading-[1.12] tracking-wide sm:gap-x-5 sm:text-6xl md:text-7xl"
             style={{ transformStyle: 'preserve-3d' }}
           >
-            {Array.from(`HAPPY BIRTHDAY ${herName}`).map((ch, idx) => (
-              <motion.span
-                key={`ht-${idx}-${ch}`}
-                initial={
-                  reducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, rotateX: 65, rotateY: -20, y: 18, scale: 0.8 }
-                }
-                animate={{ opacity: 1, rotateX: 0, rotateY: 0, y: 0, scale: 1 }}
-                transition={{
-                  duration: 0.55,
-                  delay: reducedMotion ? 0 : 0.1 + idx * 0.032,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="inline-block bg-gradient-to-b from-champagne-100 via-champagne-300 to-champagne-500 bg-clip-text text-transparent"
-                style={{
-                  whiteSpace: ch === ' ' ? 'pre' : 'normal',
-                  textShadow:
-                    '0 2px 0 rgba(184,137,58,0.45), 0 8px 28px rgba(230,194,122,0.35)',
-                }}
-              >
-                {ch}
-              </motion.span>
-            ))}
+            {`HAPPY BIRTHDAY ${herName}`
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((word, wIdx) => (
+                <span key={`hw-${wIdx}`} className="inline-flex whitespace-nowrap">
+                  {Array.from(word).map((ch, cIdx) => {
+                    const globalIdx = wIdx * 7 + cIdx;
+                    return (
+                      <motion.span
+                        key={`ht-${wIdx}-${cIdx}`}
+                        initial={
+                          reducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, rotateX: 65, rotateY: -20, y: 18, scale: 0.8 }
+                        }
+                        animate={{ opacity: 1, rotateX: 0, rotateY: 0, y: 0, scale: 1 }}
+                        transition={{
+                          duration: 0.55,
+                          delay: reducedMotion ? 0 : 0.1 + globalIdx * 0.032,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className="inline-block bg-gradient-to-b from-champagne-100 via-champagne-300 to-champagne-500 bg-clip-text text-transparent"
+                        style={{
+                          textShadow:
+                            '0 2px 0 rgba(184,137,58,0.45), 0 8px 28px rgba(230,194,122,0.35)',
+                        }}
+                      >
+                        {ch}
+                      </motion.span>
+                    );
+                  })}
+                </span>
+              ))}
           </h1>
         </div>
 
