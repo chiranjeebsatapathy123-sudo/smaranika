@@ -33,6 +33,7 @@ export default function FinalCelebration({
   herName = 'Subham Smaranika Angel',
   photos = [],
   keepsakePhotos = [],
+  keepsakeConfig = null,
   favouriteIds = [],
   onToggleFavourite,
   onClearFavourites,
@@ -537,6 +538,7 @@ export default function FinalCelebration({
       <DigitalKeepsakeBox
         herName={herName}
         keepsakePhotos={keepsakePhotos.length > 0 ? keepsakePhotos : photos}
+        keepsakeConfig={keepsakeConfig}
         favouriteIds={favouriteIds}
         onToggleFavourite={onToggleFavourite}
         onClearFavourites={onClearFavourites}

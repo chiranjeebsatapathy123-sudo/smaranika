@@ -15,8 +15,16 @@ import {
   signSessionToken,
   verifyPassword,
 } from './auth.js';
-import { loadStore, resetDraftToDefaults, sanitizeDraftPatch, saveStore } from './store.js';
+import {
+  buildUnlockedPayload,
+  getOwnerValidationReport,
+  loadStore,
+  resetDraftToDefaults,
+  sanitizeDraftPatch,
+  saveStore,
+} from './store.js';
 import { discoverWorkspacePhotos } from './photoDiscovery.js';
+import { evaluateTimeLock } from './timeLock.js';
 
 const execFileAsync = promisify(execFile);
 const app = express();
@@ -61,19 +69,81 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024 },
 });
 
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  next();
+});
+
+// Enforce server-side time-lock on private birthday photographs & audio before unlock time
+app.use(['/images', '/audio'], (req, res, next) => {
+  if (isOwnerRequest(req)) {
+    next();
+    return;
+  }
+  const store = loadStore();
+  const status = evaluateTimeLock(store);
+  if (status.locked || store.isPublished === false) {
+    res.status(403).json({
+      error: 'Surprise media is locked until the scheduled unlock time.',
+      locked: true,
+      targetIso: status.targetIso,
+    });
+    return;
+  }
+  next();
+});
+
 // Serve public media dynamically in standalone server mode as well
 app.use('/images', express.static(PUBLIC_IMAGES_DIR));
 app.use('/audio', express.static(PUBLIC_AUDIO_DIR));
 
 // ==================== PUBLIC BIRTHDAY GIRL API ====================
-// Returns ONLY sanitized published experience data. Never exposes owner state or auth hints.
+// Authoritative server-time status check for countdown synchronization across global timezones
+app.get('/api/public/time', (_req, res) => {
+  const store = loadStore();
+  const status = evaluateTimeLock(store);
+  res.json({
+    ...status,
+    isPublished: store.isPublished !== false,
+  });
+});
+
+// Returns ONLY countdown metadata before unlock time, or full experience payload strictly AFTER unlock
 app.get('/api/public/config', (_req, res) => {
   const store = loadStore();
+  const status = evaluateTimeLock(store);
+
   if (store.isPublished === false) {
-    res.json({ unpublished: true });
+    res.json({
+      unpublished: true,
+      locked: status.locked,
+      herName: store.published?.herName || 'Subham Smaranika Angel',
+      unlockStatus: status,
+    });
     return;
   }
-  res.json(store.published);
+
+  if (status.locked || !status.verified) {
+    res.json({
+      locked: true,
+      herName: store.published?.herName || 'Subham Smaranika Angel',
+      unlockConfig: status.unlockConfig,
+      targetIso: status.targetIso,
+      serverNowMs: status.serverNowMs,
+      targetMs: status.targetMs,
+      remainingMs: status.remainingMs,
+      verified: status.verified,
+    });
+    return;
+  }
+
+  res.json({
+    locked: false,
+    unlockStatus: status,
+    ...buildUnlockedPayload(store.published),
+  });
 });
 
 // ==================== OWNER AUTHENTICATION API ====================
@@ -113,9 +183,55 @@ app.post('/api/owner/logout', (_req, res) => {
 });
 
 // ==================== PROTECTED OWNER STUDIO API ====================
+function buildOwnerEnvelope(store, extra = {}) {
+  const publishedLock = evaluateTimeLock(store);
+  const draftLock = evaluateTimeLock({
+    ...store,
+    unlockConfig: store?.draft?.unlockConfig || store?.unlockConfig,
+  });
+  return {
+    ...store,
+    discoveryReport: lastDiscoveryReport,
+    validationReport: getOwnerValidationReport(store.draft),
+    unlockStatus: publishedLock,
+    draftUnlockStatus: draftLock,
+    ...extra,
+  };
+}
+
 app.get('/api/owner/state', requireOwnerAuth, (_req, res) => {
   const store = loadStore();
-  res.json({ ...store, discoveryReport: lastDiscoveryReport });
+  res.json(buildOwnerEnvelope(store));
+});
+
+app.get('/api/owner/preview', requireOwnerAuth, (req, res) => {
+  const store = loadStore();
+  const mode = String(req.query?.mode || 'unlocked');
+  if (mode === 'countdown') {
+    const draftLock = evaluateTimeLock({
+      ...store,
+      unlockConfig: store?.draft?.unlockConfig || store?.unlockConfig,
+    });
+    res.json({
+      previewMode: 'countdown',
+      locked: true,
+      herName: store.draft?.herName || 'Subham Smaranika Angel',
+      unlockConfig: draftLock.unlockConfig,
+      targetIso: draftLock.targetIso,
+      serverNowMs: draftLock.serverNowMs,
+      targetMs: draftLock.targetMs,
+      remainingMs: draftLock.remainingMs,
+      verified: draftLock.verified,
+    });
+    return;
+  }
+
+  res.json({
+    previewMode: 'unlocked',
+    locked: false,
+    unlockStatus: evaluateTimeLock(store),
+    ...buildUnlockedPayload(store.draft),
+  });
 });
 
 app.post('/api/owner/discover-photos', requireOwnerAuth, async (_req, res) => {
@@ -127,36 +243,39 @@ app.post('/api/owner/discover-photos', requireOwnerAuth, async (_req, res) => {
     saveStore(store);
   }
   const updated = loadStore();
-  res.json({ ...updated, discoveryReport: report });
+  res.json(buildOwnerEnvelope(updated, { discoveryReport: report }));
 });
 
 app.put('/api/owner/draft', requireOwnerAuth, (req, res) => {
   const store = loadStore();
   store.draft = sanitizeDraftPatch(store.draft, req.body || {});
   const saved = saveStore(store);
-  res.json(saved);
+  res.json(buildOwnerEnvelope(saved));
 });
 
 app.post('/api/owner/publish', requireOwnerAuth, (_req, res) => {
   const store = loadStore();
   store.isPublished = true;
   store.published = JSON.parse(JSON.stringify(store.draft));
+  if (store.draft?.unlockConfig) {
+    store.unlockConfig = JSON.parse(JSON.stringify(store.draft.unlockConfig));
+  }
   store.publishedAt = new Date().toISOString();
   const saved = saveStore(store);
-  res.json(saved);
+  res.json(buildOwnerEnvelope(saved));
 });
 
 app.post('/api/owner/unpublish', requireOwnerAuth, (_req, res) => {
   const store = loadStore();
   store.isPublished = false;
   const saved = saveStore(store);
-  res.json(saved);
+  res.json(buildOwnerEnvelope(saved));
 });
 
 app.post('/api/owner/reset', requireOwnerAuth, (req, res) => {
   const mode = req.body?.mode === 'factory' ? 'factory' : 'published';
   const saved = resetDraftToDefaults(mode);
-  res.json(saved);
+  res.json(buildOwnerEnvelope(saved));
 });
 
 // Upload or replace a photograph (auto-preserves original + exports optimized WebP)

@@ -189,7 +189,10 @@ export default function BirthdayExperience({ siteConfig }) {
   }, []);
 
   const photos = useMemo(() => siteConfig?.photos || [], [siteConfig?.photos]);
-  const photoSets = useMemo(() => partitionPhotos(photos), [photos]);
+  const photoSets = useMemo(
+    () => siteConfig?.photoSets || partitionPhotos(photos),
+    [siteConfig?.photoSets, photos]
+  );
   const entrancePhoto = photoSets.entrance || photos[0] || null;
 
   useEffect(() => {
@@ -541,7 +544,7 @@ export default function BirthdayExperience({ siteConfig }) {
             <EyePortal
               key="portal"
               herName={herName}
-              eyePhotoUrl={entrancePhoto?.url || '/images/birthday-eye.webp'}
+              eyePhotoUrl={entrancePhoto?.url || ''}
               openingHeadline={siteConfig?.openingHeadline}
               openingButtonText={siteConfig?.openingButtonText}
               enable3D={animSettings.enable3DCamera !== false}
@@ -638,6 +641,8 @@ export default function BirthdayExperience({ siteConfig }) {
                     <SceneStage reducedMotion={reducedMotion}>
                       <OneClickWish
                         wishes={siteConfig?.wishes || []}
+                        wishCollection={siteConfig?.wishCollection || []}
+                        optionalWishSurprises={siteConfig?.optionalWishSurprises || {}}
                         finaleWish={siteConfig?.finaleWish || ''}
                         onSpawnHearts={spawnSparks}
                         secretNode={renderSecretNode('wishes')}
@@ -647,6 +652,7 @@ export default function BirthdayExperience({ siteConfig }) {
                     {/* CHAPTER 5: PERSONAL BIRTHDAY LETTER */}
                     <SceneStage reducedMotion={reducedMotion}>
                       <SecretLetter
+                        personalLetter={siteConfig?.personalLetter}
                         title={siteConfig?.letterTitle}
                         greeting={siteConfig?.letterGreeting}
                         body={siteConfig?.letterBody}
@@ -684,6 +690,7 @@ export default function BirthdayExperience({ siteConfig }) {
                         herName={herName}
                         photos={photoSets.finaleSlideshow.filter((p) => p.inSlideshow !== false)}
                         keepsakePhotos={photoSets.keepsakePhotos || []}
+                        keepsakeConfig={siteConfig?.keepsakeConfig}
                         favouriteIds={favouritePhotoIds}
                         onToggleFavourite={toggleFavouritePhoto}
                         onClearFavourites={clearFavouritePhotos}

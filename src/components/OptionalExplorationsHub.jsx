@@ -247,6 +247,7 @@ export default function OptionalExplorationsHub({
                 <SecretGarden
                   herName={herName}
                   photos={photoSets.secretGardenPhotos}
+                  secretGardenConfig={siteConfig?.secretGardenConfig}
                   reducedMotion={reducedMotion}
                   onExitGarden={() => {
                     onSelectExploration(null);

@@ -11,10 +11,6 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import {
-  SECRET_GARDEN_COPY,
-  SECRET_GARDEN_OBJECTS,
-} from '../data/secretGardenData';
 import { audioEngine } from '../utils/audioEngine';
 
 function ButterflyAccent({ className = '', delay = 0, reducedMotion = false }) {
@@ -67,9 +63,14 @@ function getObjectIcon(id) {
 export default function SecretGarden({
   herName = 'Subham Smaranika Angel',
   photos = [],
+  secretGardenConfig = null,
   reducedMotion = false,
   onExitGarden,
 }) {
+  const gardenCopy = secretGardenConfig?.copy || {};
+  const gardenObjects = Array.isArray(secretGardenConfig?.objects)
+    ? secretGardenConfig.objects
+    : [];
   const [enteredGarden, setEnteredGarden] = useState(false);
   const [discoveredIds, setDiscoveredIds] = useState([]);
   const [activeObjectId, setActiveObjectId] = useState(null);
@@ -96,9 +97,8 @@ export default function SecretGarden({
     }));
   }, [isMobile, reducedMotion]);
 
-  const allDiscovered = discoveredIds.length === SECRET_GARDEN_OBJECTS.length;
-  const activeObj =
-    SECRET_GARDEN_OBJECTS.find((item) => item.id === activeObjectId) || null;
+  const allDiscovered = gardenObjects.length > 0 && discoveredIds.length === gardenObjects.length;
+  const activeObj = gardenObjects.find((item) => item.id === activeObjectId) || null;
 
   const handleEnterGarden = () => {
     audioEngine.playAmbientShimmer();
@@ -114,7 +114,7 @@ export default function SecretGarden({
     setDiscoveredIds((prev) => {
       if (prev.includes(item.id)) return prev;
       const next = [...prev, item.id];
-      if (next.length === SECRET_GARDEN_OBJECTS.length) {
+      if (next.length === gardenObjects.length) {
         audioEngine.playCelebrationFanfare();
         if (!reducedMotion) {
           confetti({
@@ -221,11 +221,11 @@ export default function SecretGarden({
               </span>
 
               <h3 className="gold-gradient-text mt-4 font-display text-3xl font-bold tracking-wide sm:text-5xl">
-                {SECRET_GARDEN_COPY.title}
+                {gardenCopy.title || 'THE SECRET GARDEN'}
               </h3>
 
               <p className="mt-4 max-w-lg font-display text-xl italic leading-relaxed text-champagne-100/90 sm:text-2xl">
-                &ldquo;{SECRET_GARDEN_COPY.entrancePrompt}&rdquo;
+                &ldquo;{gardenCopy.entrancePrompt || ''}&rdquo;
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -237,7 +237,7 @@ export default function SecretGarden({
                   className="gold-shimmer-btn inline-flex items-center gap-2 rounded-full px-8 py-4 text-sm font-extrabold uppercase tracking-[0.14em] text-obsidian shadow-gold"
                 >
                   <Sparkles className="h-4 w-4" />
-                  <span>{SECRET_GARDEN_COPY.enterButton}</span>
+                  <span>{gardenCopy.enterButton || 'Enter Garden'}</span>
                 </motion.button>
 
                 {onExitGarden && (
@@ -247,7 +247,7 @@ export default function SecretGarden({
                     className="inline-flex items-center gap-1.5 rounded-full border border-champagne-300/30 bg-obsidian/65 px-5 py-3.5 text-xs font-semibold text-champagne-200 hover:border-champagne-300"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>{SECRET_GARDEN_COPY.backButton}</span>
+                    <span>{gardenCopy.backButton || 'Return to Birthday Journey'}</span>
                   </button>
                 )}
               </div>
@@ -266,7 +266,7 @@ export default function SecretGarden({
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-champagne-300">
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span>{SECRET_GARDEN_COPY.title}</span>
+                    <span>{gardenCopy.title || 'THE SECRET GARDEN'}</span>
                   </span>
                   <p className="mt-1 text-sm text-champagne-100/80">
                     Tap each magical garden keepsake below to uncover all five surprises.
@@ -291,7 +291,7 @@ export default function SecretGarden({
 
               {/* 5 Interactive Object Tiles */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                {SECRET_GARDEN_OBJECTS.map((item, idx) => {
+                {gardenObjects.map((item, idx) => {
                   const Icon = getObjectIcon(item.id);
                   const isFound = discoveredIds.includes(item.id);
                   const isActive = activeObjectId === item.id;
@@ -415,7 +415,7 @@ export default function SecretGarden({
                       Secret Garden Complete (5 / 5)
                     </p>
                     <p className="gold-gradient-text mt-2 font-display text-2xl font-bold leading-snug sm:text-3xl">
-                      {SECRET_GARDEN_COPY.completionMessage}
+                      {gardenCopy.completionMessage || ''}
                     </p>
                   </motion.div>
                 )}
@@ -429,7 +429,7 @@ export default function SecretGarden({
                     className="inline-flex items-center gap-2 rounded-full border border-champagne-300/35 bg-obsidian/70 px-6 py-2.5 text-xs font-semibold text-champagne-200 hover:border-champagne-300"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>{SECRET_GARDEN_COPY.backButton}</span>
+                    <span>{gardenCopy.backButton || 'Return to Birthday Journey'}</span>
                   </button>
                 </div>
               )}

@@ -16,11 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { audioEngine } from '../utils/audioEngine';
-import {
-  KEEPSAKE_CURATED_IDS,
-  KEEPSAKE_FINAL_MESSAGE_PARAGRAPHS,
-  KEEPSAKE_NOTES,
-} from '../data/keepsakeData';
 
 function needsContainFrame(photo) {
   return photo?.aspect === 'wide' || photo?.id === 'photo-c5cbcab3' || photo?.id === 'photo-883957a5';
@@ -143,6 +138,7 @@ function KeepsakeGiftBoxVisual({ isOpening, reducedMotion }) {
 export default function DigitalKeepsakeBox({
   herName = 'Subham Smaranika Angel',
   keepsakePhotos = [],
+  keepsakeConfig = null,
   favouriteIds = [],
   onToggleFavourite,
   onClearFavourites,
@@ -150,6 +146,16 @@ export default function DigitalKeepsakeBox({
   enableConfetti = true,
   reducedMotion = false,
 }) {
+  const curatedIds = Array.isArray(keepsakeConfig?.curatedIds)
+    ? keepsakeConfig.curatedIds
+    : [];
+  const keepsakeNotes = Array.isArray(keepsakeConfig?.notes)
+    ? keepsakeConfig.notes
+    : [];
+  const finalParagraphs = Array.isArray(keepsakeConfig?.finalMessageParagraphs)
+    ? keepsakeConfig.finalMessageParagraphs
+    : [];
+
   const [isOpening, setIsOpening] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('highlights'); // 'highlights' | 'favourites'
@@ -169,7 +175,7 @@ export default function DigitalKeepsakeBox({
     if (!keepsakePhotos.length) return [];
     const byId = new Map(keepsakePhotos.map((p) => [p.id, p]));
     const picked = [];
-    for (const id of KEEPSAKE_CURATED_IDS) {
+    for (const id of curatedIds) {
       if (byId.has(id)) picked.push(byId.get(id));
     }
     for (const p of keepsakePhotos) {
@@ -177,7 +183,7 @@ export default function DigitalKeepsakeBox({
       if (!picked.some((x) => x.id === p.id)) picked.push(p);
     }
     return picked;
-  }, [keepsakePhotos]);
+  }, [keepsakePhotos, curatedIds]);
 
   const favouritePhotos = useMemo(() => {
     const favSet = new Set(favouriteIds);
@@ -458,7 +464,7 @@ export default function DigitalKeepsakeBox({
 
               {/* Friendly Birthday Notes Trio */}
               <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {KEEPSAKE_NOTES.map((note) => (
+                {keepsakeNotes.map((note) => (
                   <div
                     key={note.id}
                     className="rounded-2xl border border-[#b8893a]/40 bg-[#f6e8cc]/70 p-4"
@@ -483,11 +489,11 @@ export default function DigitalKeepsakeBox({
                   <span>A Keepsake Note For {herName}</span>
                 </span>
                 <div className="mx-auto mt-4 max-w-2xl space-y-3.5">
-                  {KEEPSAKE_FINAL_MESSAGE_PARAGRAPHS.map((para, i) => (
+                  {finalParagraphs.map((para, i) => (
                     <p
                       key={`kp-${i}`}
                       className={`font-display leading-relaxed ${
-                        i === KEEPSAKE_FINAL_MESSAGE_PARAGRAPHS.length - 1
+                        i === finalParagraphs.length - 1
                           ? 'gold-gradient-text pt-1 text-2xl font-bold sm:text-3xl'
                           : 'text-lg italic text-champagne-100 sm:text-xl'
                       }`}

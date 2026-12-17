@@ -2,10 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import { Gift, Lock, MailOpen, Sparkles, X } from 'lucide-react';
-import {
-  DEFAULT_LETTER_BODY,
-  PERSONAL_BIRTHDAY_LETTER,
-} from '../data/birthdayLetter';
 import { audioEngine } from '../utils/audioEngine';
 import { useReducedMotion } from '../utils/useReducedMotion';
 
@@ -33,12 +29,22 @@ function renderHighlightedText(paragraph, phrases = []) {
 }
 
 export default function SecretLetter({
-  title = PERSONAL_BIRTHDAY_LETTER.envelopeTitle,
-  greeting = PERSONAL_BIRTHDAY_LETTER.greeting,
-  body = DEFAULT_LETTER_BODY,
-  closing = PERSONAL_BIRTHDAY_LETTER.closing,
+  personalLetter = null,
+  title,
+  greeting,
+  body,
+  closing,
 }) {
   const reducedMotion = useReducedMotion();
+  const letterMeta = personalLetter || {};
+  const resolvedTitle = title || letterMeta.envelopeTitle || 'Personal Birthday Letter';
+  const resolvedSubtitle = letterMeta.envelopeSubtitle || '';
+  const resolvedOpenBtn = letterMeta.openButtonText || 'Open Your Letter';
+  const resolvedGreeting = greeting || letterMeta.greeting || '';
+  const resolvedClosing = closing || letterMeta.closing || '';
+  const highlightedPhrases = Array.isArray(letterMeta.highlightedPhrases)
+    ? letterMeta.highlightedPhrases
+    : [];
 
   // 'sealed' | 'opening' | 'open'
   const [phase, setPhase] = useState('sealed');
@@ -49,13 +55,16 @@ export default function SecretLetter({
   const openTimerRef = useRef(null);
 
   const paragraphs = useMemo(() => {
-    const source = body && body.trim() ? body : DEFAULT_LETTER_BODY;
+    const fallbackBody = Array.isArray(letterMeta.paragraphs)
+      ? letterMeta.paragraphs.join('\n\n')
+      : '';
+    const source = body && body.trim() ? body : fallbackBody;
     const split = source
       .split(/\r?\n\s*\r?\n|\r?\n/)
       .map((line) => line.trim())
       .filter(Boolean);
-    return split.length > 0 ? split : PERSONAL_BIRTHDAY_LETTER.paragraphs;
-  }, [body]);
+    return split.length > 0 ? split : letterMeta.paragraphs || [];
+  }, [body, letterMeta.paragraphs]);
 
   useEffect(() => {
     return () => {
@@ -125,7 +134,7 @@ export default function SecretLetter({
   };
 
   const isFullyRead = phase === 'open' && revealedParagraphs >= paragraphs.length;
-  const surpriseData = PERSONAL_BIRTHDAY_LETTER.closingSurprise;
+  const surpriseData = letterMeta.closingSurprise || null;
 
   return (
     <section
@@ -150,11 +159,13 @@ export default function SecretLetter({
           <span>Personal Birthday Letter</span>
         </span>
         <h2 className="gold-gradient-text mt-4 font-display text-3xl font-bold sm:text-5xl">
-          {title || PERSONAL_BIRTHDAY_LETTER.envelopeTitle}
+          {resolvedTitle}
         </h2>
-        <p className="mx-auto mt-3 max-w-lg text-sm text-champagne-100/80 sm:text-base">
-          {PERSONAL_BIRTHDAY_LETTER.envelopeSubtitle}
-        </p>
+        {resolvedSubtitle && (
+          <p className="mx-auto mt-3 max-w-lg text-sm text-champagne-100/80 sm:text-base">
+            {resolvedSubtitle}
+          </p>
+        )}
       </motion.div>
 
       <div className="mt-10 flex flex-col items-center" style={{ perspective: '1200px' }}>
@@ -269,7 +280,7 @@ export default function SecretLetter({
                     <span>
                       {phase === 'opening'
                         ? 'Opening Letter...'
-                        : PERSONAL_BIRTHDAY_LETTER.openButtonText}
+                        : resolvedOpenBtn}
                     </span>
                   </button>
                 </div>
@@ -300,7 +311,7 @@ export default function SecretLetter({
                 <div className="relative z-10">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-champagne-500/30 pb-4">
                     <span className="font-script text-3xl text-burgundy-800 sm:text-4xl">
-                      {greeting}
+                      {resolvedGreeting}
                     </span>
                     {!isFullyRead && (
                       <button
@@ -323,10 +334,7 @@ export default function SecretLetter({
                         transition={{ duration: 0.45 }}
                         className="font-display text-lg italic leading-relaxed text-burgundy-950/95 sm:text-xl sm:leading-relaxed"
                       >
-                        {renderHighlightedText(
-                          para,
-                          PERSONAL_BIRTHDAY_LETTER.highlightedPhrases
-                        )}
+                        {renderHighlightedText(para, highlightedPhrases)}
                       </motion.p>
                     ))}
                   </div>
@@ -340,7 +348,7 @@ export default function SecretLetter({
                       className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-champagne-500/30 pt-5"
                     >
                       <span className="font-script text-2xl text-burgundy-800 sm:text-3xl">
-                        {closing}
+                        {resolvedClosing}
                       </span>
 
                       <button
@@ -357,7 +365,7 @@ export default function SecretLetter({
               </div>
 
               {/* Section 5: Special Closing Surprise ("One more thing...") */}
-              {isFullyRead && (
+              {isFullyRead && surpriseData && (
                 <motion.div
                   initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}

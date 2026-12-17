@@ -2,10 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
+  enrichPhotosForSection,
   getPhotoPresentation,
   validatePhotoQuoteRegistry,
 } from '../src/utils/photoQuoteRegistry.js';
 import { partitionPhotos } from '../src/utils/photoPartitions.js';
+import {
+  evaluateTimeLock,
+  resolveUnlockTargetUtcMs,
+} from '../server/timeLock.js';
 import {
   DEFAULT_WISH_STRINGS,
   validateWishCollection,
@@ -45,7 +50,7 @@ test('Owner Studio photo quote override preserves other sections', () => {
 });
 
 test('partitionPhotos exposes all 20 portraits in gallery, finale, Keepsake & Secret Garden without quote repetition', () => {
-  const sets = partitionPhotos(siteState.published.photos);
+  const sets = partitionPhotos(siteState.published.photos, enrichPhotosForSection);
   assert.equal(sets.entrance?.id, 'eye');
   assert.equal(sets.photoGallery.length, 20);
   assert.equal(sets.finaleSlideshow.length, 20);
@@ -181,4 +186,34 @@ test('Phase 10 Route & DOM Gate: zero duplicate static section IDs in components
   for (const [id, owners] of idOwners.entries()) {
     assert.equal(owners.length, 1, `Duplicate DOM ID #${id} in: ${owners.join(', ')}`);
   }
+});
+
+test('Time-Lock Engine enforces exact 2027-01-01 00:00:00 Asia/Kolkata midnight UTC conversion', () => {
+  const cfg = siteState.unlockConfig;
+  assert.equal(cfg.enabled, true);
+  assert.equal(cfg.unlockDate, '2027-01-01');
+  assert.equal(cfg.unlockTime, '00:00:00');
+  assert.equal(cfg.timeZone, 'Asia/Kolkata');
+
+  const targetUtcMs = resolveUnlockTargetUtcMs(cfg);
+  assert.equal(new Date(targetUtcMs).toISOString(), '2026-12-31T18:30:00.000Z');
+
+  // 1 second before midnight IST -> strictly locked
+  const before = evaluateTimeLock({ unlockConfig: cfg }, targetUtcMs - 1000);
+  assert.equal(before.locked, true);
+  assert.equal(before.remainingMs, 1000);
+  assert.equal(before.targetIso, '2027-01-01T00:00:00+05:30');
+
+  // Exact midnight IST -> unlocked
+  const exact = evaluateTimeLock({ unlockConfig: cfg }, targetUtcMs);
+  assert.equal(exact.locked, false);
+  assert.equal(exact.remainingMs, 0);
+
+  // Invalid server time -> fail closed (keeps locked)
+  const unverifiable = evaluateTimeLock({ unlockConfig: cfg }, NaN);
+  assert.equal(unverifiable.locked, true);
+  assert.equal(unverifiable.verified, false);
+
+  // Global timezone equivalence check (e.g. America/New_York visitor still sees exact UTC moment)
+  assert.equal(resolveUnlockTargetUtcMs({ unlockDate: '2026-12-31', unlockTime: '13:30:00', timeZone: 'America/New_York' }), targetUtcMs);
 });

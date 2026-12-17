@@ -15,15 +15,14 @@
 - **SPA Routing:** Built-in Express fallback serves `dist/index.html` cleanly for `/`, `/owner`, and any SPA refresh while scoping API routes to `/api/*`.
 - **Static Asset Serving:** Serves `dist/`, `public/images/`, and `public/audio/`.
 
-### Alternative: Static Edge Hosting (e.g., Vercel / Netlify via `vercel.json` & `netlify.toml`)
-- Both [vercel.json](vercel.json) and [netlify.toml](netlify.toml) include SPA rewrites redirecting `/*` -> `/index.html`.
-- Note: When hosted strictly as static files without the Express API server, [src/App.jsx](src/App.jsx) automatically falls back to bundled `DEFAULT_SITE_STATE` (which now contains all **21** photos, **52** wishes, **52** quotes, and default background music). Interactive `/owner` saving/publishing requires a running Node/Express backend.
+### Note on Hosting Mode (Time-Lock Security Requirement)
+- The **server-enforced Birthday Time-Lock (`2027-01-01T00:00:00+05:30` `Asia/Kolkata`)** requires running the full-stack Node/Express server (`npm start` / `server/index.js`). Because public `dist/` bundles intentionally contain zero birthday photos, letters, wishes, quotes, or music URLs before the unlock deadline, serving `dist/` strictly without the Express `/api/public/config` backend will fail closed and keep the countdown screen locked cleanly.
 
 ---
 
 ## 2. Environment & Secret Configuration
 
-- [x] **No Secrets in Frontend:** Checked `src/` for credentials, hashes, or session keys (`0` exposed).
+- [x] **No Secrets in Frontend:** Checked `src/` and all `39` compiled `dist/` files for credentials, hashes, session keys, or private birthday content (`0` exposed).
 - [x] **Ignored Sensitive Files ([.gitignore](.gitignore)):** `server/OWNER_ACCESS.txt`, `server/data/`, `.env`, `.env.*`, `originals/`, and raw root media files are excluded from Git commits.
 - [ ] **Production Secrets Setup (When Hosting Remotely):**
   - Set `OWNER_PASSWORD` (strong private owner passcode) in your host's environment variables, or update local credentials cleanly via `npm run set-password -- <your-new-password>`.
@@ -34,12 +33,12 @@
 
 ## 3. Pre-Release Technical Verification Checks
 
-- [x] `npm test` passed (`12 / 12` automated unit, asset, content consistency, and photo-quote uniqueness tests).
-- [x] `npm run build` compiled cleanly (`dist/` up-to-date, `vite build` exit code `0`).
-- [x] `public/images/` contains all `21` optimized `.webp` portraits (`0` missing assets).
-- [x] `public/audio/dilruba-dilnasheen.mp3` verified present and non-autoplaying until visitor interaction.
-- [x] Unauthenticated `/api/owner/state`, `/api/owner/draft`, and `/api/owner/publish` verified returning HTTP `401`.
-- [x] Direct URL load and page refresh tested on both `/` and `/owner` via `http://localhost:3001/`.
+- [x] `npm test` passed (`13 / 13` automated unit, asset, content consistency, photo-quote uniqueness, and Asia/Kolkata midnight time-lock tests).
+- [x] `npm run build` compiled cleanly (`dist/` up-to-date, `vite build` exit code `0`, initial `index` chunk `156.47 kB` / `50.60 kB` gzipped).
+- [x] Compiled bundle secret scan passed (`39` files in `dist/` scanned: `0` leaked photo paths, audio URLs, wishes, quotes, keepsake text, or letter paragraphs).
+- [x] Public `/api/public/config`, `/api/public/time`, `/images/*`, and `/audio/*` enforced by `server/timeLock.js` (`2027-01-01T00:00:00+05:30`): returns `locked: true` (`0` secrets) & HTTP `403` on locked media before midnight IST.
+- [x] Live automatic unlock without manual refresh, cross-timezone display (`America/New_York` vs `Asia/Kolkata`), fail-closed `503` verification error handling, and `/owner` countdown + unlocked previews verified via headless Edge CDP (`verify_timelock.mjs`).
+- [x] Unauthenticated `/api/owner/state`, `/api/owner/draft`, `/api/owner/publish`, and `/api/owner/preview` verified returning HTTP `401`.
 - [x] Desktop (`1280×800`) and mobile (`390×844`, `360×800`) viewports verified with zero horizontal overflow and zero runtime console errors.
 
 ---

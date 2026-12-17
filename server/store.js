@@ -1,6 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_SITE_STATE } from './defaultState.js';
+import { DEFAULT_UNLOCK_CONFIG, sanitizeUnlockConfig } from './timeLock.js';
+import { enrichPhotosForSection, validatePhotoQuoteRegistry } from '../src/utils/photoQuoteRegistry.js';
+import { partitionPhotos } from '../src/utils/photoPartitions.js';
+import { WISH_COLLECTION, OPTIONAL_WISH_SURPRISES } from '../src/data/birthdayWishes.js';
+import { PERSONAL_BIRTHDAY_LETTER } from '../src/data/birthdayLetter.js';
+import { SECRET_GARDEN_COPY, SECRET_GARDEN_OBJECTS } from '../src/data/secretGardenData.js';
+import {
+  KEEPSAKE_CURATED_IDS,
+  KEEPSAKE_FINAL_MESSAGE_PARAGRAPHS,
+  KEEPSAKE_NOTES,
+} from '../src/data/keepsakeData.js';
 
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
 const STATE_FILE = path.join(DATA_DIR, 'site-state.json');
@@ -31,8 +42,15 @@ function createInitialStore() {
   }
   return {
     isPublished: true,
-    draft: clone(base),
-    published: clone(base),
+    unlockConfig: clone(DEFAULT_UNLOCK_CONFIG),
+    draft: {
+      ...clone(base),
+      unlockConfig: clone(DEFAULT_UNLOCK_CONFIG),
+    },
+    published: {
+      ...clone(base),
+      unlockConfig: clone(DEFAULT_UNLOCK_CONFIG),
+    },
     updatedAt: new Date().toISOString(),
     publishedAt: new Date().toISOString(),
   };
@@ -51,6 +69,15 @@ export function loadStore() {
       if (typeof parsed.isPublished !== 'boolean') {
         parsed.isPublished = true;
       }
+      parsed.unlockConfig = sanitizeUnlockConfig(parsed.unlockConfig, DEFAULT_UNLOCK_CONFIG);
+      parsed.draft.unlockConfig = sanitizeUnlockConfig(
+        parsed.draft.unlockConfig,
+        parsed.unlockConfig
+      );
+      parsed.published.unlockConfig = sanitizeUnlockConfig(
+        parsed.published.unlockConfig,
+        parsed.unlockConfig
+      );
       return parsed;
     }
   } catch {
@@ -59,6 +86,30 @@ export function loadStore() {
   const initial = createInitialStore();
   fs.writeFileSync(STATE_FILE, JSON.stringify(initial, null, 2), 'utf8');
   return initial;
+}
+
+export function buildUnlockedPayload(stateObj) {
+  const safe = clone(stateObj || DEFAULT_SITE_STATE);
+  return {
+    ...safe,
+    photoSets: partitionPhotos(safe.photos || [], enrichPhotosForSection),
+    wishCollection: clone(WISH_COLLECTION),
+    optionalWishSurprises: clone(OPTIONAL_WISH_SURPRISES),
+    personalLetter: clone(PERSONAL_BIRTHDAY_LETTER),
+    secretGardenConfig: {
+      copy: clone(SECRET_GARDEN_COPY),
+      objects: clone(SECRET_GARDEN_OBJECTS),
+    },
+    keepsakeConfig: {
+      curatedIds: clone(KEEPSAKE_CURATED_IDS),
+      notes: clone(KEEPSAKE_NOTES),
+      finalMessageParagraphs: clone(KEEPSAKE_FINAL_MESSAGE_PARAGRAPHS),
+    },
+  };
+}
+
+export function getOwnerValidationReport(draftState) {
+  return validatePhotoQuoteRegistry(draftState?.photos || []);
 }
 
 export function saveStore(store) {
@@ -74,7 +125,10 @@ export function saveStore(store) {
 export function resetDraftToDefaults(mode = 'published') {
   const store = loadStore();
   if (mode === 'factory') {
-    const fresh = clone(DEFAULT_SITE_STATE);
+    const fresh = {
+      ...clone(DEFAULT_SITE_STATE),
+      unlockConfig: clone(DEFAULT_UNLOCK_CONFIG),
+    };
     store.draft = fresh;
   } else {
     store.draft = clone(store.published);
@@ -324,6 +378,10 @@ export function sanitizeDraftPatch(currentDraft, patch) {
           }))
         : cur.hiddenExhibits || [],
     };
+  }
+
+  if (patch.unlockConfig && typeof patch.unlockConfig === 'object') {
+    next.unlockConfig = sanitizeUnlockConfig(patch.unlockConfig, next.unlockConfig || DEFAULT_UNLOCK_CONFIG);
   }
 
   return next;

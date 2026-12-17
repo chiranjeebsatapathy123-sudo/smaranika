@@ -12,11 +12,6 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import {
-  DEFAULT_WISH_STRINGS,
-  OPTIONAL_WISH_SURPRISES,
-  WISH_COLLECTION,
-} from '../data/birthdayWishes';
 import { audioEngine } from '../utils/audioEngine';
 import { useReducedMotion } from '../utils/useReducedMotion';
 
@@ -82,10 +77,10 @@ const REVEAL_VARIANTS = [
   },
 ];
 
-const THEME_BY_TEXT = new Map(WISH_COLLECTION.map((item) => [item.text.trim(), item.theme]));
-
 export default function OneClickWish({
   wishes = [],
+  wishCollection = [],
+  optionalWishSurprises = {},
   finaleWish = '',
   onSpawnHearts,
   secretNode,
@@ -98,9 +93,24 @@ export default function OneClickWish({
   const clickLockRef = useRef(false);
   const lockTimerRef = useRef(null);
 
-  // Deduplicate & fall back gracefully if empty/missing
+  const themeByText = useMemo(() => {
+    const map = new Map();
+    if (Array.isArray(wishCollection)) {
+      for (const item of wishCollection) {
+        if (item?.text && item?.theme) {
+          map.set(item.text.trim(), item.theme);
+        }
+      }
+    }
+    return map;
+  }, [wishCollection]);
+
+  // Deduplicate & keep wish order cleanly from unlocked server payload
   const activeWishes = useMemo(() => {
-    const rawList = Array.isArray(wishes) && wishes.length > 0 ? wishes : DEFAULT_WISH_STRINGS;
+    const fallbackList = Array.isArray(wishCollection)
+      ? wishCollection.map((w) => w?.text).filter(Boolean)
+      : [];
+    const rawList = Array.isArray(wishes) && wishes.length > 0 ? wishes : fallbackList;
     const seen = new Set();
     const cleaned = [];
     for (const w of rawList) {
@@ -112,8 +122,8 @@ export default function OneClickWish({
         cleaned.push(str);
       }
     }
-    return cleaned.length > 0 ? cleaned : DEFAULT_WISH_STRINGS;
-  }, [wishes]);
+    return cleaned;
+  }, [wishes, wishCollection]);
 
   const wishCount = activeWishes.length;
 
@@ -178,7 +188,7 @@ export default function OneClickWish({
       ? activeWishes[currentWishIndex]
       : null;
 
-  const currentTheme = currentWish ? THEME_BY_TEXT.get(currentWish.trim()) || 'Birthday Blessing' : '';
+  const currentTheme = currentWish ? themeByText.get(currentWish.trim()) || 'Birthday Blessing' : '';
   const revealedCount = state.showFinaleSurprise
     ? wishCount
     : state.cursor >= 0
@@ -297,7 +307,8 @@ export default function OneClickWish({
     });
   };
 
-  const activeSurpriseObj = openSurprise ? OPTIONAL_WISH_SURPRISES[openSurprise] : null;
+  const activeSurpriseObj =
+    openSurprise && optionalWishSurprises ? optionalWishSurprises[openSurprise] : null;
 
   return (
     <section

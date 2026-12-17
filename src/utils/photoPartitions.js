@@ -1,12 +1,22 @@
 /**
- * Organizes all unique uploaded photographs so:
- * 1) `photoGallery` displays the complete non-entrance collection (all 20 portraits) with newly added photos first.
- * 2) Each interactive showcase & 3D wing receives section-specific unique titles,
- *    zero-repetition quotes, and focal alignment from `photoQuoteRegistry.js`.
+ * Organizes all unique uploaded photographs across showcase & 3D wings.
+ * When `enrichFn` is passed (server/tests), resolves full registry metadata.
+ * In frontend bundles, preserves pre-enriched photoSets supplied securely by the server.
  */
-import { enrichPhotosForSection } from './photoQuoteRegistry.js';
+function fallbackEnrichSection(items = [], sectionId = 'gallery') {
+  return items.map((photo) => {
+    const override = photo?.sectionQuotes?.[sectionId];
+    return {
+      ...photo,
+      title: override?.title || photo.title || photo.subtitle || '',
+      subtitle: override?.title || photo.subtitle || photo.title || '',
+      caption: override?.quote || photo.caption || '',
+    };
+  });
+}
 
-export function partitionPhotos(allPhotos = []) {
+export function partitionPhotos(allPhotos = [], enrichFn = fallbackEnrichSection) {
+  const enrich = typeof enrichFn === 'function' ? enrichFn : fallbackEnrichSection;
   const entrance = allPhotos.find((p) => p.isEntrance) || allPhotos[0] || null;
   let pool = allPhotos.filter((p) => (entrance ? p.id !== entrance.id : true));
 
@@ -42,16 +52,16 @@ export function partitionPhotos(allPhotos = []) {
 
   return {
     entrance,
-    photoGallery: enrichPhotosForSection(completeCollection, 'gallery'),
-    museumRoom1: enrichPhotosForSection(wings.museumRoom1, 'museum'),
-    timeMachineMemories: enrichPhotosForSection(wings.timeMachineMemories, 'timeMachine'),
-    worldMapIsland: enrichPhotosForSection(wings.worldMapIsland, 'island'),
-    worldOfMoments: enrichPhotosForSection(wings.highlights, 'worldOfMoments'),
-    birthdayTimeline: enrichPhotosForSection(wings.highlights, 'timeline'),
-    throughTheMoments: enrichPhotosForSection(wings.highlights, 'journey'),
-    surprisesAndPuzzle: enrichPhotosForSection(wings.highlights, 'surprise'),
-    finaleSlideshow: enrichPhotosForSection(completeCollection, 'finale'),
-    secretGardenPhotos: enrichPhotosForSection(completeCollection, 'secretGarden'),
-    keepsakePhotos: enrichPhotosForSection(completeCollection, 'keepsake'),
+    photoGallery: enrich(completeCollection, 'gallery'),
+    museumRoom1: enrich(wings.museumRoom1, 'museum'),
+    timeMachineMemories: enrich(wings.timeMachineMemories, 'timeMachine'),
+    worldMapIsland: enrich(wings.worldMapIsland, 'island'),
+    worldOfMoments: enrich(wings.highlights, 'worldOfMoments'),
+    birthdayTimeline: enrich(wings.highlights, 'timeline'),
+    throughTheMoments: enrich(wings.highlights, 'journey'),
+    surprisesAndPuzzle: enrich(wings.highlights, 'surprise'),
+    finaleSlideshow: enrich(completeCollection, 'finale'),
+    secretGardenPhotos: enrich(completeCollection, 'secretGarden'),
+    keepsakePhotos: enrich(completeCollection, 'keepsake'),
   };
 }

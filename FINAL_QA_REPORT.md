@@ -19,9 +19,9 @@
 | **Missing Quote / Empty Caption Count** | **0** | Passed |
 | **Broken Asset / Missing Image Count** | **0** (`21 / 21` portraits + `dilruba-dilnasheen.mp3` verified on disk and live server) | Passed |
 | **Broken Button Count** | **0** across verified main journey, keepsake, explorations, and `/owner` controls | Passed |
-| **Production Build Result (`npm run build`)** | **Exit Code 0** (`vite build` compiled `2008` modules cleanly in `26.04s`) | Passed |
-| **Automated Unit & Quality Gate Tests (`npm test`)** | **12 / 12 Passed** (`node --test tests/birthday.test.mjs`, duration `471.70ms`) | Passed |
-| **Headless Edge End-to-End Verification (`verify_phase12_release.mjs`)** | **Passed All Checks** (`0` console errors, `0` uncaught exceptions, `0` failed requests, `0` horizontal overflow at `1280×800`, `390×844`, `360×800`) | Passed |
+| **Production Build Result (`npm run build`)** | **Exit Code 0** (`vite build` compiled `2002` modules cleanly in `32.80s`; zero secrets in all `39` `dist/` output files) | Passed |
+| **Automated Unit & Quality Gate Tests (`npm test`)** | **13 / 13 Passed** (`node --test tests/birthday.test.mjs`, including IST `2027-01-01T00:00:00+05:30` enforcement & fail-closed checks) | Passed |
+| **Live Time-Lock & Browser Verification (`verify_timelock.mjs`)** | **7 / 7 Scenarios Passed** (locked countdown UI, refresh & direct `/letter` bypass lock, `403` locked photos/audio, `America/New_York` timezone equivalence, isolated `/owner` preview, `503` fail-closed handling, live automatic unlock at zero without manual refresh, and zero overflow across `1280×800`, `390×844`, `360×800`) | Passed |
 
 ---
 

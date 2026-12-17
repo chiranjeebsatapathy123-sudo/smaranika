@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   Check,
+  Clock,
   Eye,
   Image as ImageIcon,
   Lock,
@@ -15,8 +16,20 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import BirthdayExperience from '../components/BirthdayExperience';
-import { validatePhotoQuoteRegistry } from '../utils/photoQuoteRegistry';
+
+const BirthdayExperience = lazy(() => import('../components/BirthdayExperience'));
+const TimeLockedCountdown = lazy(() => import('../components/TimeLockedCountdown'));
+
+const TIMEZONE_OPTIONS = [
+  'Asia/Kolkata',
+  'UTC',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Asia/Dubai',
+  'Asia/Singapore',
+  'Australia/Sydney',
+];
 
 const TABS = [
   { id: 'general', label: 'General & Countdown' },
@@ -41,8 +54,30 @@ export default function OwnerStudio() {
   const [activeTab, setActiveTab] = useState('general');
   const [statusBanner, setStatusBanner] = useState('');
   const [busy, setBusy] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState(null); // null | 'unlocked' | 'countdown'
+  const [previewPayload, setPreviewPayload] = useState(null);
   const [confirmResetMode, setConfirmResetMode] = useState(null);
+
+  const openOwnerPreview = async (mode) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/owner/preview?mode=${mode}`, {
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        showToast('Unable to load private owner preview.');
+        return;
+      }
+      const data = await res.json();
+      setPreviewPayload(mode === 'unlocked' ? { ...data, ...draft } : data);
+      setPreviewMode(mode);
+    } catch {
+      showToast('Preview request failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const [newWish, setNewWish] = useState('');
   const [newQuoteText, setNewQuoteText] = useState('');
@@ -376,22 +411,55 @@ export default function OwnerStudio() {
     );
   }
 
-  if (previewOpen) {
+  if (previewMode === 'countdown' && previewPayload) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-obsidian text-champagne-200">
+            Loading Countdown Preview...
+          </div>
+        }
+      >
+        <TimeLockedCountdown
+          lockData={previewPayload}
+          serverVerified
+          isPreviewMode
+          onExitPreview={() => {
+            setPreviewMode(null);
+            setPreviewPayload(null);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  if (previewMode === 'unlocked' && previewPayload) {
     return (
       <div className="relative min-h-screen bg-obsidian">
         <div className="fixed bottom-4 left-1/2 z-[80] flex -translate-x-1/2 items-center gap-3 rounded-full border border-champagne-300/60 bg-obsidian/90 px-5 py-2.5 shadow-gold backdrop-blur-xl">
           <span className="text-xs font-semibold text-champagne-200">
-            Owner Draft Preview Mode
+            Owner Unlocked Preview (Public Lock Unchanged)
           </span>
           <button
             type="button"
-            onClick={() => setPreviewOpen(false)}
+            onClick={() => {
+              setPreviewMode(null);
+              setPreviewPayload(null);
+            }}
             className="gold-shimmer-btn rounded-full px-4 py-1 text-xs font-bold text-obsidian"
           >
             Exit Preview
           </button>
         </div>
-        <BirthdayExperience siteConfig={draft} />
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-obsidian text-champagne-200">
+              Loading Unlocked Preview...
+            </div>
+          }
+        >
+          <BirthdayExperience siteConfig={previewPayload} />
+        </Suspense>
       </div>
     );
   }
@@ -438,11 +506,22 @@ export default function OwnerStudio() {
 
             <button
               type="button"
-              onClick={() => setPreviewOpen(true)}
+              disabled={busy}
+              onClick={() => openOwnerPreview('countdown')}
+              className="inline-flex items-center gap-1.5 rounded-full border border-champagne-300/40 bg-obsidian/70 px-4 py-2 text-xs font-semibold text-champagne-200 hover:border-champagne-300"
+            >
+              <Clock className="h-3.5 w-3.5 text-champagne-300" />
+              <span>Preview Countdown</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => openOwnerPreview('unlocked')}
               className="inline-flex items-center gap-1.5 rounded-full border border-rosepetal-400/45 bg-burgundy-900/70 px-4 py-2 text-xs font-semibold text-rosepetal-200 hover:border-rosepetal-300"
             >
               <Eye className="h-3.5 w-3.5" />
-              <span>Preview Experience</span>
+              <span>Preview Unlocked</span>
             </button>
 
             <button
@@ -575,6 +654,136 @@ export default function OwnerStudio() {
                 />
               </div>
 
+              <div className="md:col-span-2 rounded-2xl border border-champagne-300/35 bg-obsidian/55 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-champagne-200">
+                      <Lock className="h-4 w-4 text-champagne-300" />
+                      <span>Scheduled Birthday Time-Lock Settings</span>
+                    </h3>
+                    <p className="mt-1 text-xs text-champagne-200/75">
+                      Default release target: 2027-01-01 00:00:00 Asia/Kolkata. Public visitors stay on the locked countdown until server time reaches zero.
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
+                      store?.unlockStatus?.locked
+                        ? 'border border-amber-400/45 bg-amber-500/15 text-amber-200'
+                        : 'border border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
+                    }`}
+                  >
+                    {store?.unlockStatus?.locked ? 'Public: Time-Locked' : 'Public: Unlocked'}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="flex items-center gap-2.5 rounded-xl border border-champagne-300/25 bg-obsidian/70 px-3.5 py-2.5 text-xs font-semibold text-champagne-100">
+                    <input
+                      type="checkbox"
+                      checked={draft.unlockConfig?.enabled !== false}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          unlockConfig: {
+                            ...(draft.unlockConfig || {
+                              unlockDate: '2027-01-01',
+                              unlockTime: '00:00:00',
+                              timeZone: 'Asia/Kolkata',
+                            }),
+                            enabled: e.target.checked,
+                          },
+                        })
+                      }
+                    />
+                    <span>Time-Lock Enabled</span>
+                  </label>
+
+                  <div>
+                    <label className="text-[11px] uppercase tracking-wider text-champagne-300">
+                      Unlock Date
+                    </label>
+                    <input
+                      type="date"
+                      value={draft.unlockConfig?.unlockDate || '2027-01-01'}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          unlockConfig: {
+                            ...(draft.unlockConfig || {
+                              enabled: true,
+                              unlockTime: '00:00:00',
+                              timeZone: 'Asia/Kolkata',
+                            }),
+                            unlockDate: e.target.value,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-champagne-300/30 bg-obsidian/75 px-3 py-2 text-xs text-champagne-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] uppercase tracking-wider text-champagne-300">
+                      Unlock Time
+                    </label>
+                    <input
+                      type="time"
+                      step="1"
+                      value={draft.unlockConfig?.unlockTime || '00:00:00'}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          unlockConfig: {
+                            ...(draft.unlockConfig || {
+                              enabled: true,
+                              unlockDate: '2027-01-01',
+                              timeZone: 'Asia/Kolkata',
+                            }),
+                            unlockTime: e.target.value,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-champagne-300/30 bg-obsidian/75 px-3 py-2 text-xs text-champagne-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] uppercase tracking-wider text-champagne-300">
+                      Time Zone
+                    </label>
+                    <select
+                      value={draft.unlockConfig?.timeZone || 'Asia/Kolkata'}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          unlockConfig: {
+                            ...(draft.unlockConfig || {
+                              enabled: true,
+                              unlockDate: '2027-01-01',
+                              unlockTime: '00:00:00',
+                            }),
+                            timeZone: e.target.value,
+                          },
+                        })
+                      }
+                      className="mt-1 w-full rounded-xl border border-champagne-300/30 bg-obsidian/75 px-3 py-2 text-xs text-champagne-100"
+                    >
+                      {TIMEZONE_OPTIONS.map((tz) => (
+                        <option key={tz} value={tz}>
+                          {tz}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {store?.unlockStatus?.targetIso && (
+                  <p className="mt-3 text-[11px] text-champagne-200/75">
+                    Live public unlock target: <strong className="text-champagne-100">{store.unlockStatus.targetIso}</strong>. Click Save Draft then Publish Update to apply schedule changes publicly.
+                  </p>
+                )}
+              </div>
+
               <div className="md:col-span-2 flex flex-wrap gap-6 border-t border-champagne-300/20 pt-4">
                 <label className="flex items-center gap-2 text-xs text-champagne-200">
                   <input
@@ -678,16 +887,13 @@ export default function OwnerStudio() {
                       ))}
                     </ul>
                   )}
-                  {(() => {
-                    const regReport = validatePhotoQuoteRegistry(draft.photos || []);
-                    return (
-                      <div className="mt-2 border-t border-champagne-300/15 pt-2 text-[11px]">
-                        <span className={regReport.valid ? 'text-emerald-300' : 'text-rosepetal-300'}>
-                          Quote Registry: {regReport.summary}
-                        </span>
-                      </div>
-                    );
-                  })()}
+                  {store?.validationReport && (
+                    <div className="mt-2 border-t border-champagne-300/15 pt-2 text-[11px]">
+                      <span className={store.validationReport.valid ? 'text-emerald-300' : 'text-rosepetal-300'}>
+                        Quote Registry: {store.validationReport.summary}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
