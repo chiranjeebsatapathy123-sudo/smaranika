@@ -196,10 +196,13 @@ export default function BirthdayExperience({ siteConfig }) {
   const entrancePhoto = photoSets.entrance || photos[0] || null;
 
   useEffect(() => {
+    const prevTitle = document.title;
+    document.title = `Happy Birthday, ${siteConfig?.herName || 'Subham Smaranika Angel'}!`;
     return () => {
+      document.title = prevTitle;
       audioEngine.pauseMusic(true);
     };
-  }, []);
+  }, [siteConfig?.herName]);
 
   useEffect(() => {
     const t = window.setTimeout(() => setIsLoading(false), 750);

@@ -217,3 +217,16 @@ test('Time-Lock Engine enforces exact 2027-01-01 00:00:00 Asia/Kolkata midnight 
   // Global timezone equivalence check (e.g. America/New_York visitor still sees exact UTC moment)
   assert.equal(resolveUnlockTargetUtcMs({ unlockDate: '2026-12-31', unlockTime: '13:30:00', timeZone: 'America/New_York' }), targetUtcMs);
 });
+
+test('Shared Link Preview HTML metadata hides birthday text & recipient name discreetly', () => {
+  const html = fs.readFileSync('./index.html', 'utf8');
+  assert.ok(html.includes('<title>A Little Surprise Is Waiting</title>'));
+  assert.ok(html.includes('content="A Little Surprise Is Waiting"'));
+  assert.ok(html.includes('content="Something special is waiting for you. Open the link to discover it."'));
+  assert.ok(html.includes('property="og:url"'));
+  assert.ok(html.includes('property="og:image" content="/link-preview.png"'));
+  assert.ok(html.includes('name="twitter:image" content="/link-preview.png"'));
+  assert.ok(html.includes('name="twitter:card" content="summary_large_image"'));
+  assert.equal(/birthday|subham|smaranika|angel/i.test(html), false, 'HTML metadata leaked birthday or recipient name');
+  assert.equal(fs.existsSync('./public/link-preview.png'), true);
+});
