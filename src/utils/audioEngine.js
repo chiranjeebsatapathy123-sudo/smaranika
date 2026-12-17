@@ -15,6 +15,16 @@ class BirthdayAudioEngine {
     this.noteIndex = 0;
     this.customAudio = null;
     this.customAudioUrl = null;
+    this._sfxTimestamps = new Map();
+  }
+
+  _canPlaySfx(cue, cooldownMs = 110) {
+    if (!this.sfxEnabled || this.isMuted) return false;
+    const now = Date.now();
+    const last = this._sfxTimestamps.get(cue) || 0;
+    if (now - last < cooldownMs) return false;
+    this._sfxTimestamps.set(cue, now);
+    return true;
   }
 
   ensureContext() {
@@ -67,12 +77,31 @@ class BirthdayAudioEngine {
     this.sfxEnabled = Boolean(enabled);
   }
 
+  _attachAudioElementHandlers(audioEl) {
+    if (!audioEl) return;
+    audioEl.addEventListener('error', () => {
+      // Gracefully fall back to built-in Web Audio melody if track is missing/unplayable
+      if (this.customAudio === audioEl) {
+        this.customAudio = null;
+        if (this.isPlaying) {
+          this._startSynthLoop();
+        }
+      }
+    });
+  }
+
   setDefaultTrackUrl(url) {
     if (!url || this.customAudioUrl) return;
     if (this.customAudio && this.customAudio.src.endsWith(url)) return;
+    if (this.customAudio) {
+      this.customAudio.pause();
+      this.customAudio.src = '';
+    }
     this.customAudio = new Audio(url);
     this.customAudio.loop = true;
+    this.customAudio.preload = 'metadata';
     this.customAudio.volume = this.isMuted ? 0 : this.volume;
+    this._attachAudioElementHandlers(this.customAudio);
   }
 
   setCustomAudioFile(file) {
@@ -86,6 +115,7 @@ class BirthdayAudioEngine {
     this.customAudio = new Audio(this.customAudioUrl);
     this.customAudio.loop = true;
     this.customAudio.volume = this.isMuted ? 0 : this.volume;
+    this._attachAudioElementHandlers(this.customAudio);
     if (wasPlaying) {
       this.startMusic();
     }
@@ -133,10 +163,23 @@ class BirthdayAudioEngine {
 
     if (this.customAudio) {
       this.customAudio.volume = this.isMuted ? 0 : this.volume;
-      this.customAudio.play().catch(() => {});
+      this.customAudio.play().catch((err) => {
+        if (err?.name !== 'NotAllowedError') {
+          this.customAudio = null;
+          if (this.isPlaying) this._startSynthLoop();
+        }
+      });
       return;
     }
 
+    this._startSynthLoop();
+  }
+
+  _startSynthLoop() {
+    if (this.loopTimer) {
+      clearTimeout(this.loopTimer);
+      this.loopTimer = null;
+    }
     const ctx = this.ensureContext();
     if (ctx && this.musicGain) {
       this.musicGain.gain.cancelScheduledValues(ctx.currentTime);
@@ -208,61 +251,61 @@ class BirthdayAudioEngine {
   }
 
   playPortalUnlock() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('portal', 300)) return;
     [349.23, 440.0, 523.25, 698.46, 880.0].forEach((n, idx) => {
       this.playTone(n, 1.4, 'sine', this.sfxGain, 0.13, idx * 0.09);
     });
   }
 
   playWishSparkle() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('wish', 120)) return;
     [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
       this.playTone(n, 0.65, 'triangle', this.sfxGain, 0.09, idx * 0.055);
     });
   }
 
   playSecretReveal() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('secret', 180)) return;
     [440.0, 554.37, 659.25, 880.0, 1108.73].forEach((n, idx) => {
       this.playTone(n, 0.85, 'sine', this.sfxGain, 0.1, idx * 0.065);
     });
   }
 
   playAmbientShimmer() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('ambient', 450)) return;
     [220.0, 277.18, 329.63, 440.0].forEach((n, idx) => {
       this.playTone(n, 2.4, 'sine', this.sfxGain, 0.05, idx * 0.14);
     });
   }
 
   playCelebrationFanfare() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('fanfare', 450)) return;
     [349.23, 440.0, 523.25, 698.46, 783.99, 1046.5].forEach((n, idx) => {
       this.playTone(n, 1.0, 'triangle', this.sfxGain, 0.09, idx * 0.07);
     });
   }
 
   playGiftUnwrap() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('gift', 180)) return;
     [392.0, 523.25, 659.25, 783.99].forEach((n, idx) => {
       this.playTone(n, 0.75, 'triangle', this.sfxGain, 0.1, idx * 0.06);
     });
   }
 
   playSoftClick() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('click', 85)) return;
     this.playTone(620, 0.14, 'sine', this.sfxGain, 0.07);
   }
 
   playEnvelopeOpen() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('envelope', 220)) return;
     [392.0, 493.88, 587.33, 783.99].forEach((n, idx) => {
       this.playTone(n, 0.85, 'sine', this.sfxGain, 0.1, idx * 0.08);
     });
   }
 
   playCandleBlow() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('candle', 300)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     const bufferSize = ctx.sampleRate * 0.45;
@@ -293,7 +336,7 @@ class BirthdayAudioEngine {
   }
 
   playHugWarmth() {
-    if (!this.sfxEnabled) return;
+    if (!this._canPlaySfx('warmth', 220)) return;
     [293.66, 369.99, 440.0, 587.33].forEach((n, idx) => {
       this.playTone(n, 0.9, 'sine', this.sfxGain, 0.1, idx * 0.06);
     });

@@ -16,6 +16,7 @@ import {
   Upload,
 } from 'lucide-react';
 import BirthdayExperience from '../components/BirthdayExperience';
+import { validatePhotoQuoteRegistry } from '../utils/photoQuoteRegistry';
 
 const TABS = [
   { id: 'general', label: 'General & Countdown' },
@@ -677,6 +678,16 @@ export default function OwnerStudio() {
                       ))}
                     </ul>
                   )}
+                  {(() => {
+                    const regReport = validatePhotoQuoteRegistry(draft.photos || []);
+                    return (
+                      <div className="mt-2 border-t border-champagne-300/15 pt-2 text-[11px]">
+                        <span className={regReport.valid ? 'text-emerald-300' : 'text-rosepetal-300'}>
+                          Quote Registry: {regReport.summary}
+                        </span>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -697,7 +708,18 @@ export default function OwnerStudio() {
                         value={photo.caption}
                         onChange={(e) => {
                           const next = [...draft.photos];
-                          next[idx] = { ...photo, caption: e.target.value };
+                          const val = e.target.value;
+                          next[idx] = {
+                            ...photo,
+                            caption: val,
+                            sectionQuotes: {
+                              ...(photo.sectionQuotes || {}),
+                              gallery: {
+                                title: photo.subtitle || 'Featured Moment',
+                                quote: val,
+                              },
+                            },
+                          };
                           setDraft({ ...draft, photos: next });
                         }}
                         placeholder="Caption"
@@ -708,7 +730,21 @@ export default function OwnerStudio() {
                         value={photo.subtitle}
                         onChange={(e) => {
                           const next = [...draft.photos];
-                          next[idx] = { ...photo, subtitle: e.target.value };
+                          const val = e.target.value;
+                          next[idx] = {
+                            ...photo,
+                            subtitle: val,
+                            sectionQuotes: {
+                              ...(photo.sectionQuotes || {}),
+                              gallery: {
+                                title: val,
+                                quote:
+                                  photo.sectionQuotes?.gallery?.quote ||
+                                  photo.caption ||
+                                  '',
+                              },
+                            },
+                          };
                           setDraft({ ...draft, photos: next });
                         }}
                         placeholder="Subtitle"

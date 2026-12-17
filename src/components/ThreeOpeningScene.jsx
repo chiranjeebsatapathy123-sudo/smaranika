@@ -1,6 +1,29 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
+function createSoftRadialTexture() {
+  if (typeof document === 'undefined') return null;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(0.22, 'rgba(255, 248, 230, 0.85)');
+  grad.addColorStop(0.5, 'rgba(255, 224, 170, 0.28)');
+  grad.addColorStop(0.8, 'rgba(255, 196, 150, 0.05)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function sampleTextParticleTargets(text, count, scaleX = 11.5, scaleY = 2.6, yOffset = 3.25) {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -202,7 +225,7 @@ export default function ThreeOpeningScene({
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 130);
     camera.position.set(0, 0.3, isMobile ? 21 : 17.5);
 
-    const starCount = isMobile ? 380 : 750;
+    const starCount = isMobile ? 340 : 680;
     const starGeo = new THREE.BufferGeometry();
     const positions = new Float32Array(starCount * 3);
     const colors = new Float32Array(starCount * 3);
@@ -211,7 +234,7 @@ export default function ThreeOpeningScene({
     const pearlColor = new THREE.Color(0xfbf3e0);
 
     for (let i = 0; i < starCount; i += 1) {
-      const radius = 2.5 + Math.random() * 24;
+      const radius = 3.2 + Math.random() * 24;
       const angle = Math.random() * Math.PI * 2;
       positions[i * 3] = Math.cos(angle) * radius;
       positions[i * 3 + 1] = Math.sin(angle) * radius * 0.72 + (Math.random() - 0.5) * 4;
@@ -226,11 +249,14 @@ export default function ThreeOpeningScene({
     starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+    const glowTexture = createSoftRadialTexture();
+
     const starMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.19 : 0.16,
+      size: isMobile ? 0.34 : 0.28,
+      map: glowTexture,
       vertexColors: true,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.9,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -262,10 +288,11 @@ export default function ThreeOpeningScene({
         }
         nameGeo.setAttribute('position', new THREE.BufferAttribute(startPos, 3));
         nameMat = new THREE.PointsMaterial({
-          size: isMobile ? 0.12 : 0.105,
+          size: isMobile ? 0.2 : 0.17,
+          map: glowTexture,
           color: 0xf5dfb0,
           transparent: true,
-          opacity: 0.92,
+          opacity: 0.94,
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
@@ -274,26 +301,31 @@ export default function ThreeOpeningScene({
       }
     }
 
+    // Soft peripheral lens-bokeh sprites (feathered radial glow, kept clear of center reading zone)
     const bokehGroup = new THREE.Group();
-    const orbGeo = new THREE.SphereGeometry(0.28, 16, 16);
-    const orbCount = isMobile ? 14 : 24;
+    const orbCount = isMobile ? 12 : 20;
     const orbs = [];
 
     for (let i = 0; i < orbCount; i += 1) {
-      const mat = new THREE.MeshBasicMaterial({
+      const mat = new THREE.SpriteMaterial({
+        map: glowTexture,
         color: i % 3 === 0 ? 0xf08db0 : 0xe6c27a,
         transparent: true,
-        opacity: 0.22 + Math.random() * 0.24,
+        opacity: 0.14 + Math.random() * 0.16,
         blending: THREE.AdditiveBlending,
+        depthWrite: false,
       });
-      const orb = new THREE.Mesh(orbGeo, mat);
-      orb.scale.setScalar(0.6 + Math.random() * 2.1);
+      const orb = new THREE.Sprite(mat);
+      const radius = 6.5 + Math.random() * 9.5;
+      const angle = Math.random() * Math.PI * 2;
+      const s = 1.6 + Math.random() * 2.8;
+      orb.scale.set(s, s, 1);
       orb.position.set(
-        (Math.random() - 0.5) * 24,
-        (Math.random() - 0.5) * 14,
-        (Math.random() - 0.5) * 30
+        Math.cos(angle) * radius,
+        Math.sin(angle) * radius * 0.62,
+        -6 - Math.random() * 22
       );
-      orb.userData = { speed: 0.3 + Math.random() * 0.5, phase: Math.random() * Math.PI * 2 };
+      orb.userData = { speed: 0.25 + Math.random() * 0.4, phase: Math.random() * Math.PI * 2 };
       bokehGroup.add(orb);
       orbs.push(orb);
     }
@@ -347,9 +379,9 @@ export default function ThreeOpeningScene({
       }
 
       for (const orb of orbs) {
-        orb.position.y += Math.sin(elapsed * orb.userData.speed + orb.userData.phase) * 0.008;
-        orb.position.z += speed * 0.7;
-        if (orb.position.z > 20) orb.position.z = -18;
+        orb.position.y += Math.sin(elapsed * orb.userData.speed + orb.userData.phase) * 0.006;
+        orb.position.z += speed * 0.55;
+        if (orb.position.z > 6) orb.position.z = -24;
       }
 
       if (unlockingRef.current) {
@@ -373,9 +405,9 @@ export default function ThreeOpeningScene({
       window.removeEventListener('resize', onResize);
       starGeo.dispose();
       starMat.dispose();
+      if (glowTexture) glowTexture.dispose();
       if (nameGeo) nameGeo.dispose();
       if (nameMat) nameMat.dispose();
-      orbGeo.dispose();
       orbs.forEach((o) => o.material.dispose());
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {

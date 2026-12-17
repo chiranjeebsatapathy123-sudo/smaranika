@@ -142,17 +142,34 @@ export function sanitizeDraftPatch(currentDraft, patch) {
   }
 
   if (Array.isArray(patch.photos)) {
-    next.photos = patch.photos.map((p) => ({
-      id: String(p.id),
-      slotKey: String(p.slotKey || p.id),
-      url: String(p.url),
-      caption: String(p.caption || ''),
-      subtitle: String(p.subtitle || ''),
-      objectPos: String(p.objectPos || 'object-top'),
-      isEntrance: Boolean(p.isEntrance),
-      featured: Boolean(p.featured),
-      inSlideshow: p.inSlideshow !== false,
-    }));
+    next.photos = patch.photos.map((p) => {
+      const sanitizedSectionQuotes = {};
+      if (p.sectionQuotes && typeof p.sectionQuotes === 'object') {
+        for (const [secKey, val] of Object.entries(p.sectionQuotes)) {
+          if (val && typeof val === 'object') {
+            sanitizedSectionQuotes[String(secKey)] = {
+              title: String(val.title || ''),
+              quote: String(val.quote || ''),
+            };
+          }
+        }
+      }
+      return {
+        id: String(p.id),
+        slotKey: String(p.slotKey || p.id),
+        url: String(p.url),
+        caption: String(p.caption || ''),
+        subtitle: String(p.subtitle || ''),
+        birthdayCaption: p.birthdayCaption ? String(p.birthdayCaption) : undefined,
+        objectPos: String(p.objectPos || 'object-top'),
+        isEntrance: Boolean(p.isEntrance),
+        featured: Boolean(p.featured),
+        inSlideshow: p.inSlideshow !== false,
+        ...(Object.keys(sanitizedSectionQuotes).length > 0
+          ? { sectionQuotes: sanitizedSectionQuotes }
+          : {}),
+      };
+    });
   }
 
   if (patch.animationSettings && typeof patch.animationSettings === 'object') {

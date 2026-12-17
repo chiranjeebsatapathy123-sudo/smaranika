@@ -50,9 +50,10 @@ export default function ThreeCakeCanvas({
       return undefined;
     }
 
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     const width = container.clientWidth || 360;
     const height = container.clientHeight || 340;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
@@ -119,6 +120,15 @@ export default function ThreeCakeCanvas({
     const baseFoot = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.14, 36), goldMat);
     baseFoot.position.y = -1.48;
     cakeGroup.add(baseFoot);
+
+    // Subtle soft ground shadow halo beneath pedestal
+    const shadowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(2.45, 36),
+      new THREE.MeshBasicMaterial({ color: 0x050108, transparent: true, opacity: 0.42 })
+    );
+    shadowDisc.rotation.x = -Math.PI / 2;
+    shadowDisc.position.y = -1.56;
+    cakeGroup.add(shadowDisc);
 
     // Bottom Tier
     const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.95, 0.92, 48), purpleMat);

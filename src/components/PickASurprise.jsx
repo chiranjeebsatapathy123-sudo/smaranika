@@ -73,9 +73,10 @@ export default function PickASurprise({ photos = [], wishes = [], enableConfetti
 
     const pickedId = currentDeck[nextCursor];
     const pickedPhoto = photos.find((p) => p.id === pickedId) || photos[0];
+    const photoOrderIdx = Math.max(0, photos.findIndex((p) => p.id === pickedPhoto.id));
     const pickedWish =
       wishes.length > 0
-        ? wishes[Math.floor(Math.random() * wishes.length)]
+        ? wishes[photoOrderIdx % wishes.length]
         : 'Wishing you a joyful, bright birthday!';
 
     setCursor(nextCursor + 1);
@@ -162,8 +163,11 @@ export default function PickASurprise({ photos = [], wishes = [], enableConfetti
                 src={revealed.photo.url}
                 alt={revealed.photo.caption || revealed.photo.subtitle}
                 className={`photo-crisp h-full w-full ${
-                  revealed.photo.isEntrance || revealed.photo.slotKey === 'eye'
-                    ? 'object-contain p-2'
+                  revealed.photo.isEntrance ||
+                  revealed.photo.slotKey === 'eye' ||
+                  revealed.photo.aspect === 'wide' ||
+                  revealed.photo.aspect === 'landscape'
+                    ? 'object-contain bg-obsidian/90 p-1.5'
                     : `object-cover ${revealed.photo.objectPos || 'object-top'}`
                 }`}
               />

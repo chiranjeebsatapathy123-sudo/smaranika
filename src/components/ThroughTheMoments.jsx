@@ -176,8 +176,11 @@ export default function ThroughTheMoments({
                       }
                       transition={{ duration: 3.5, ease: 'linear' }}
                       className={`photo-crisp h-full w-full ${
-                        currentPhoto.isEntrance || currentPhoto.slotKey === 'eye'
-                          ? 'object-contain p-4'
+                        currentPhoto.isEntrance ||
+                        currentPhoto.slotKey === 'eye' ||
+                        currentPhoto.aspect === 'wide' ||
+                        currentPhoto.aspect === 'landscape'
+                          ? 'object-contain bg-obsidian/90 p-2'
                           : `object-cover ${currentPhoto.objectPos || 'object-top'}`
                       }`}
                     />

@@ -21,14 +21,14 @@ class BirthdayErrorBoundary extends React.Component {
             One Click, One Wish
           </h1>
           <p className="mt-3 max-w-md text-sm text-champagne-200/80">
-            Something unexpected happened. Click below to reload Open My Heart.
+            Something unexpected happened. Click below to reload One Click, One Wish.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
             className="mt-6 rounded-full bg-champagne-300 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-obsidian"
           >
-            Reload Open My Heart
+            Reload One Click, One Wish
           </button>
         </div>
       );

@@ -138,3 +138,27 @@
 .animate-smoke {
   animation: smokeRise 1.8s ease-out forwards;
 }
+
+/* Global accessible keyboard focus ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role='button']:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #e6c27a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  .animate-eye-breathe,
+  .animate-sheen,
+  .animate-flame,
+  .animate-smoke {
+    animation: none !important;
+  }
+}

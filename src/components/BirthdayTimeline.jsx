@@ -69,7 +69,11 @@ export default function BirthdayTimeline({ photos = [], secretNode }) {
         <div className="space-y-10 sm:space-y-14">
           {photos.map((item, idx) => {
             const isLeft = idx % 2 === 0;
-            const isLandscape = item.isEntrance || item.slotKey === 'eye';
+            const useContain =
+              item.isEntrance ||
+              item.slotKey === 'eye' ||
+              item.aspect === 'wide' ||
+              item.aspect === 'landscape';
 
             return (
               <motion.div
@@ -95,13 +99,13 @@ export default function BirthdayTimeline({ photos = [], secretNode }) {
                     onClick={() => openCard(idx)}
                     className="luxury-glass-gold group flex w-full flex-col overflow-hidden rounded-3xl p-3.5 text-left transition duration-300 hover:-translate-y-1 hover:border-champagne-300/75 hover:shadow-gold sm:flex-row sm:items-center sm:gap-4"
                   >
-                    <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-2xl border border-champagne-300/25 bg-obsidian/75 sm:h-32 sm:w-28">
+                    <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-2xl border border-champagne-300/25 bg-obsidian/85 sm:h-32 sm:w-28">
                       <img
                         src={item.url}
-                        alt={item.subtitle || item.caption}
+                        alt={item.title || item.subtitle || item.caption}
                         loading="lazy"
                         className={`photo-crisp h-full w-full ${
-                          isLandscape
+                          useContain
                             ? 'object-contain p-1'
                             : `object-cover ${item.objectPos || 'object-top'}`
                         } transition duration-500 group-hover:scale-105`}
@@ -170,11 +174,16 @@ export default function BirthdayTimeline({ photos = [], secretNode }) {
                   Moment {selectedIndex + 1} of {photos.length}
                 </p>
                 <h3 className="gold-gradient-text mt-1 font-display text-2xl font-bold sm:text-3xl">
-                  {activeMemory.subtitle || 'Special Moment'}
+                  {activeMemory.title || activeMemory.subtitle || 'Special Moment'}
                 </h3>
                 <p className="mt-2 font-display text-lg italic text-champagne-100 sm:text-xl">
                   &ldquo;{activeMemory.caption}&rdquo;
                 </p>
+                {activeMemory.birthdayCaption && (
+                  <p className="mt-1.5 text-xs text-champagne-200/75">
+                    {activeMemory.birthdayCaption}
+                  </p>
+                )}
               </div>
 
               <div className="mt-5 flex items-center justify-center gap-3">

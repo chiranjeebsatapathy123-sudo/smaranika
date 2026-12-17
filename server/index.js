@@ -336,7 +336,11 @@ app.delete('/api/owner/music', requireOwnerAuth, (_req, res) => {
 if (fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
   app.use((req, res, next) => {
-    if (req.method !== 'GET' || req.path.startsWith('/api/')) {
+    if (
+      req.method !== 'GET' ||
+      req.path.startsWith('/api/') ||
+      /\.[a-z0-9]+$/i.test(req.path)
+    ) {
       next();
       return;
     }

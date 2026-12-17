@@ -1,9 +1,11 @@
 /**
  * Organizes all unique uploaded photographs so:
  * 1) `photoGallery` displays the complete non-entrance collection (all 20 portraits) with newly added photos first.
- * 2) The four interactive 3D worlds (`museumRoom1`, `timeMachineMemories`, `worldMapIsland`, and `worldOfMoments` / `highlights`)
- *    each receive a generous, completely separate set of 5 unique photographs with zero overlap between hubs.
+ * 2) Each interactive showcase & 3D wing receives section-specific unique titles,
+ *    zero-repetition quotes, and focal alignment from `photoQuoteRegistry.js`.
  */
+import { enrichPhotosForSection } from './photoQuoteRegistry.js';
+
 export function partitionPhotos(allPhotos = []) {
   const entrance = allPhotos.find((p) => p.isEntrance) || allPhotos[0] || null;
   let pool = allPhotos.filter((p) => (entrance ? p.id !== entrance.id : true));
@@ -40,14 +42,16 @@ export function partitionPhotos(allPhotos = []) {
 
   return {
     entrance,
-    photoGallery: completeCollection,
-    museumRoom1: wings.museumRoom1,
-    timeMachineMemories: wings.timeMachineMemories,
-    worldMapIsland: wings.worldMapIsland,
-    worldOfMoments: wings.highlights,
-    birthdayTimeline: wings.highlights,
-    throughTheMoments: wings.highlights,
-    surprisesAndPuzzle: wings.highlights,
-    finaleSlideshow: wings.highlights,
+    photoGallery: enrichPhotosForSection(completeCollection, 'gallery'),
+    museumRoom1: enrichPhotosForSection(wings.museumRoom1, 'museum'),
+    timeMachineMemories: enrichPhotosForSection(wings.timeMachineMemories, 'timeMachine'),
+    worldMapIsland: enrichPhotosForSection(wings.worldMapIsland, 'island'),
+    worldOfMoments: enrichPhotosForSection(wings.highlights, 'worldOfMoments'),
+    birthdayTimeline: enrichPhotosForSection(wings.highlights, 'timeline'),
+    throughTheMoments: enrichPhotosForSection(wings.highlights, 'journey'),
+    surprisesAndPuzzle: enrichPhotosForSection(wings.highlights, 'surprise'),
+    finaleSlideshow: enrichPhotosForSection(completeCollection, 'finale'),
+    secretGardenPhotos: enrichPhotosForSection(completeCollection, 'secretGarden'),
+    keepsakePhotos: enrichPhotosForSection(completeCollection, 'keepsake'),
   };
 }

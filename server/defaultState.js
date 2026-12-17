@@ -1,55 +1,7 @@
-export const DEFAULT_WISHES = [
-  'May your smile shine brighter with every passing year, Subham!',
-  'Wishing you endless happiness and wonderful opportunities ahead, Smaranika.',
-  'May this new chapter bring you success, adventure and unforgettable memories, Angel.',
-  'Keep shining, keep growing and keep achieving amazing things, Subham Smaranika!',
-  'Smaranika Angel, may your days always be filled with bright mornings and calm joy.',
-  'Wishing Subham a year overflowing with proud milestones and cheerful laughter.',
-  'May every goal you hold close turn into rewarding reality, Smaranika.',
-  'Angel, you deserve peaceful evenings, sunny skies, and inspiring moments.',
-  'May kindness, clarity, and positivity surround Subham Smaranika in every step ahead.',
-  'Here is to a brilliant new year of grace, strength, and effortless confidence, Smaranika Angel.',
-  'Subham, may every new chapter bring discoveries that make you smile.',
-  'Wishing you bold adventures and memorable celebrations all year long, Smaranika.',
-  'May your positive spirit continue to brighten every room you enter, Angel.',
-  'Subham Smaranika Angel, may good health, steady focus, and bright energy stay with you daily.',
-  'Wishing you fresh inspiration every morning and deep satisfaction every evening, Subham.',
-  'May every challenge turn into a stepping stone toward something greater, Smaranika.',
-  'Angel, may your talents shine brightly and open exciting new doors.',
-  'Wishing you moments of pure delight, wonderful music, and joyful celebrations, Subham Smaranika.',
-  'May each month ahead bring a brand-new reason to feel proud, Smaranika Angel.',
-  'Subham, may your eyes always sparkle with curiosity, optimism, and joy.',
-  'May every sunset remind you how far you have come and how bright tomorrow is, Smaranika.',
-  'Wishing Angel people around who cheer warmly on every milestone.',
-  'May cheerful laughter echo through every season of your new year, Subham Smaranika.',
-  'Smaranika, may today mark the start of your most vibrant and fulfilling year yet.',
-  'Wishing you clarity in your plans and confidence in every decision, Angel.',
-  'May unexpected blessings and happy surprises find their way to Subham.',
-  'Smaranika Angel, keep reaching higher—your dedication can take you anywhere.',
-  'Wishing you timeless memories, big laughs, and an extraordinary birthday today, Subham!',
-  'May serene mornings and restful nights balance every busy week, Smaranika.',
-  'Angel, may your creativity flourish in every project you touch.',
-  'Wishing you courageous dreams and steady momentum to bring them to life, Subham Smaranika.',
-  'May you always find something to smile about, even on ordinary days, Smaranika Angel.',
-  'Subham, wishing you a year rich in learning, confidence, and accomplishments.',
-  'May bright possibilities surround Smaranika today and stay all year long.',
-  'Here is to celebrating how remarkable you are today and every day ahead, Angel.',
-  'Subham Smaranika, may good energy and peaceful moments follow you everywhere.',
-  'Wishing you golden sunlight, pleasant journeys, and joyful gatherings, Smaranika Angel.',
-  'May your new chapter be your most confident, vibrant, and rewarding yet, Subham.',
-  'Smaranika, may every wish you make tonight bloom into bright reality.',
-  'Wishing you steady growth, warm encouragement, and proud victories, Angel.',
-  'May the kindness you share with the world return to Subham tenfold.',
-  'Smaranika Angel, may your favorite melodies always play right when you need a lift.',
-  'Wishing you calm wisdom in small moments and excitement in big milestones, Subham.',
-  'May your days ahead sparkle with hope, clarity, and joyful discoveries, Smaranika.',
-  'Angel, may every doorway meant for your success open smoothly this year.',
-  'Wishing you bright horizons, peaceful weekends, and unforgettable adventures, Subham Smaranika.',
-  'May your genuine smile remain brighter than the stars, Smaranika.',
-  'Subham, here is to another year of poise, warmth, and quiet brilliance.',
-  'Wishing you endless reasons to celebrate and be proud of yourself, Angel.',
-  'May this birthday bring Subham Smaranika Angel golden light, great cheer, and a truly amazing year!',
-];
+import { DEFAULT_WISH_STRINGS } from '../src/data/birthdayWishes.js';
+import { PERSONAL_BIRTHDAY_LETTER, DEFAULT_LETTER_BODY } from '../src/data/birthdayLetter.js';
+
+export const DEFAULT_WISHES = DEFAULT_WISH_STRINGS;
 
 export const FINALE_SURPRISE_WISH =
   'Grand Birthday Blessing for Subham Smaranika Angel: May this entire year unfold with remarkable opportunities, radiant health, peaceful days, and every success you dream of. Happy Birthday! ✨';
@@ -235,6 +187,127 @@ export const DEFAULT_PHOTOS = [
     featured: false,
     inSlideshow: true,
   },
+  {
+    id: 'photo-c4c08a51',
+    slotKey: 'photo-c4c08a51',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--c4c08a.webp',
+    caption: 'May golden moments and genuine smiles follow you everywhere.',
+    subtitle: 'Bright Chapter',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-c5cbcab3',
+    slotKey: 'photo-c5cbcab3',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--c5cbca.webp',
+    caption: 'May every new step ahead bring bright smiles and calm joy.',
+    subtitle: 'Morning Radiance',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-0c20390e',
+    slotKey: 'photo-0c20390e',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--0c2039.webp',
+    caption: 'Shine softly in your own light and keep growing every day.',
+    subtitle: 'Bright Spirit',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-4ea63e0f',
+    slotKey: 'photo-4ea63e0f',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--4ea63e.webp',
+    caption: 'Great energy turns ordinary moments into bright memories.',
+    subtitle: 'Cheerful Poise',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-d8f1dd38',
+    slotKey: 'photo-d8f1dd38',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--d8f1dd.webp',
+    caption: 'Grace, confidence, and warmth make every frame unforgettable.',
+    subtitle: 'Sunlit Smile',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-d500aa99',
+    slotKey: 'photo-d500aa99',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--d500aa.webp',
+    caption: 'Here is to sunny mornings, clear dreams, and joyful milestones.',
+    subtitle: 'Warm Glow',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-4d3dd042',
+    slotKey: 'photo-4d3dd042',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--4d3dd0.webp',
+    caption: 'A cheerful spirit makes every chapter brighter than the last.',
+    subtitle: 'Joyful Step',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-42f60768',
+    slotKey: 'photo-42f60768',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--42f607.webp',
+    caption: 'Walk forward with pride, curiosity, and effortless elegance.',
+    subtitle: 'Golden Horizon',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-1cfe5bb3',
+    slotKey: 'photo-1cfe5bb3',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--1cfe5b.webp',
+    caption: 'May optimism and peace guide every adventure this year brings.',
+    subtitle: 'Serene Charm',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-458295bd',
+    slotKey: 'photo-458295bd',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--458295.webp',
+    caption: 'Every joyful portrait holds a bright moment worth celebrating.',
+    subtitle: 'Festive Elegance',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
+  {
+    id: 'photo-883957a5',
+    slotKey: 'photo-883957a5',
+    url: '/images/discovered-whatsapp-image-2026-12-16-at-12--883957.webp',
+    caption: 'Keep reaching higher—wonderful chapters are always unfolding.',
+    subtitle: 'Timeless Grace',
+    objectPos: 'object-top',
+    isEntrance: false,
+    featured: false,
+    inSlideshow: true,
+  },
 ];
 
 export const DEFAULT_SECRETS = [
@@ -242,19 +315,19 @@ export const DEFAULT_SECRETS = [
     id: 'secret-1',
     location: 'hero',
     badge: 'Star #1 of 10 · Birthday Wish',
-    title: 'A Birthday Wish for Subham',
+    title: 'A Birthday Wish for Subham Smaranika Angel',
     type: 'Birthday Wish',
     content:
-      'May your smile shine brighter with every passing year, Subham, and may every morning bring calm joy!',
+      'May your smile shine brighter with every passing year, Subham Smaranika Angel, and may every morning bring calm joy!',
   },
   {
     id: 'secret-2',
     location: 'wishes',
     badge: 'Star #2 of 10 · Positive Quote',
-    title: 'An Inspiring Thought for Smaranika',
+    title: 'An Inspiring Thought for Subham Smaranika Angel',
     type: 'Positive Quote',
     content:
-      '“Keep shining, keep growing and keep achieving amazing things, Smaranika—every bright effort today plants seeds for tomorrow.”',
+      '“Keep shining, keep growing and keep achieving amazing things, Subham Smaranika Angel—every bright effort today plants seeds for tomorrow.”',
   },
   {
     id: 'secret-3',
@@ -263,7 +336,7 @@ export const DEFAULT_SECRETS = [
     title: 'Spotlight Fun Surprise!',
     type: 'Fun Surprise',
     content:
-      'Official Birthday Proclamation: Today belongs 100% to celebrating Angel—extra cake, extra laughter, and zero worries allowed! 🎉✨',
+      'Official Birthday Proclamation: Today belongs 100% to celebrating Subham Smaranika Angel—extra cake, extra laughter, and zero worries allowed! 🎉✨',
   },
   {
     id: 'secret-4',
@@ -278,10 +351,10 @@ export const DEFAULT_SECRETS = [
     id: 'secret-5',
     location: 'timeline',
     badge: 'Star #5 of 10 · Celebration Wish',
-    title: 'A Special Message for Subham Smaranika',
+    title: 'A Special Message for Subham Smaranika Angel',
     type: 'Birthday Message',
     content:
-      'Happy Birthday, Subham Smaranika! May your new year be filled with adventure, proud achievements, vibrant health, and unforgettable memories.',
+      'Happy Birthday, Subham Smaranika Angel! May your new year be filled with adventure, proud achievements, vibrant health, and unforgettable memories.',
   },
   {
     id: 'secret-6',
@@ -290,7 +363,7 @@ export const DEFAULT_SECRETS = [
     title: 'Northern Starlight Wish',
     type: 'Adventure Star',
     content:
-      'May curiosity and confidence guide every adventure Smaranika Angel steps into this year!',
+      'May curiosity and confidence guide every adventure Subham Smaranika Angel steps into this year!',
   },
   {
     id: 'secret-7',
@@ -299,7 +372,7 @@ export const DEFAULT_SECRETS = [
     title: 'Southern Horizon Wish',
     type: 'Adventure Star',
     content:
-      'Wishing Subham peaceful sunsets, joyful mornings, and exciting new horizons.',
+      'Wishing Subham Smaranika Angel peaceful sunsets, joyful mornings, and exciting new horizons.',
   },
   {
     id: 'secret-8',
@@ -308,7 +381,7 @@ export const DEFAULT_SECRETS = [
     title: 'Crystal Spire Blessing',
     type: 'Star Island Discovery',
     content:
-      'Like constellations shining across midnight skies, may Angel’s achievements shine brightly for years ahead!',
+      'Like constellations shining across midnight skies, may Subham Smaranika Angel’s achievements shine brightly for years ahead!',
   },
   {
     id: 'secret-9',
@@ -318,7 +391,7 @@ export const DEFAULT_SECRETS = [
     type: 'Memory Island Discovery',
     photoUrl: '/images/birthday-photo-3.webp',
     content:
-      'May your collection of joyful memories keep growing richer with every passing celebration, Smaranika.',
+      'May your collection of joyful memories keep growing richer with every passing celebration, Subham Smaranika Angel.',
   },
   {
     id: 'secret-10',
@@ -376,7 +449,7 @@ export const DEFAULT_CINEMA_CONFIG = {
       animationStyle: 'rings',
       interactionLabel: 'Summon Golden Rings',
       message:
-        'May every reflection remind Subham of how much brightness, talent, and quiet grace you bring into the world!',
+        'May every reflection remind Subham Smaranika Angel of how much brightness, talent, and quiet grace you bring into the world!',
     },
     {
       id: 'room-2',
@@ -386,7 +459,7 @@ export const DEFAULT_CINEMA_CONFIG = {
       animationStyle: 'butterflies',
       interactionLabel: 'Release Magic Butterflies',
       message:
-        'May new seasons bring Smaranika light steps, fresh horizons, and exciting adventures around every corner!',
+        'May new seasons bring Subham Smaranika Angel light steps, fresh horizons, and exciting adventures around every corner!',
     },
     {
       id: 'room-3',
@@ -396,7 +469,7 @@ export const DEFAULT_CINEMA_CONFIG = {
       animationStyle: 'prism',
       interactionLabel: 'Refract Starlight Sparkles',
       message:
-        'Just as a prism reveals a full spectrum of light, may every challenge reveal Angel’s strength and creativity!',
+        'Just as a prism reveals a full spectrum of light, may every challenge reveal Subham Smaranika Angel’s strength and creativity!',
     },
     {
       id: 'room-4',
@@ -406,7 +479,7 @@ export const DEFAULT_CINEMA_CONFIG = {
       animationStyle: 'balloons',
       interactionLabel: 'Float Higher With Joy',
       message:
-        'Wishing Subham Smaranika soaring optimism, lighthearted afternoons, and milestones that make you smile with pride!',
+        'Wishing Subham Smaranika Angel soaring optimism, lighthearted afternoons, and milestones that make you smile with pride!',
     },
     {
       id: 'room-5',
@@ -416,7 +489,7 @@ export const DEFAULT_CINEMA_CONFIG = {
       animationStyle: 'rings',
       interactionLabel: 'Ignite Golden Dust',
       message:
-        'Congratulations on uncovering every secret room, Smaranika Angel! May this year be filled with joy, achievements, and lasting memories!',
+        'Congratulations on uncovering every secret room, Subham Smaranika Angel! May this year be filled with joy, achievements, and lasting memories!',
     },
   ],
 };
@@ -477,33 +550,32 @@ export const DEFAULT_MUSEUM_CONFIG = {
     },
   },
   mysteryBoxes: [
-    { id: 'mb-1', label: 'Mystery Exhibit I', surprise: 'Golden Starlight wish: May joyful discoveries greet Subham every single morning!' },
-    { id: 'mb-2', label: 'Mystery Exhibit II', surprise: 'Celebration Toast: Here is to proud accomplishments and sunlit adventures ahead for Smaranika!' },
-    { id: 'mb-3', label: 'Mystery Exhibit III', surprise: 'Confidence Keepsake: Angel, your calm poise and warmth brighten every room you step into.' },
-    { id: 'mb-4', label: 'Mystery Exhibit IV', surprise: 'Horizon Blessing: May every dream Subham Smaranika nurtures with patience turn into a bright milestone!' },
-    { id: 'mb-5', label: 'Mystery Exhibit V', surprise: 'Grand Exhibit Note: Happy Birthday, Smaranika Angel! Wishing you endless laughter and peace of mind!' },
+    { id: 'mb-1', label: 'Mystery Exhibit I', surprise: 'Golden Starlight wish: May joyful discoveries greet Subham Smaranika Angel every single morning!' },
+    { id: 'mb-2', label: 'Mystery Exhibit II', surprise: 'Celebration Toast: Here is to proud accomplishments and sunlit adventures ahead for Subham Smaranika Angel!' },
+    { id: 'mb-3', label: 'Mystery Exhibit III', surprise: 'Confidence Keepsake: Subham Smaranika Angel, your calm poise and warmth brighten every room you step into.' },
+    { id: 'mb-4', label: 'Mystery Exhibit IV', surprise: 'Horizon Blessing: May every dream Subham Smaranika Angel nurtures with patience turn into a bright milestone!' },
+    { id: 'mb-5', label: 'Mystery Exhibit V', surprise: 'Grand Exhibit Note: Happy Birthday, Subham Smaranika Angel! Wishing you endless laughter and peace of mind!' },
   ],
   hiddenExhibits: [
-    { id: 'ex-star', kind: 'star', location: 'entrance', title: 'Glowing Exhibit Star', message: 'A hidden star glows for Subham — wishing you clarity and happiness all year long!' },
-    { id: 'ex-gift', kind: 'gift', location: 'room1', title: 'Hidden Keepsake Gift', message: 'Small Mystery Keepsake for Smaranika: May unexpected delightful moments greet you wherever this new year leads.' },
-    { id: 'ex-crystal', kind: 'crystal', location: 'room2', title: 'Floating Prism Crystal', message: 'Crystal Reflection for Angel: True elegance shines through curiosity, determination, and kindness.' },
-    { id: 'ex-frame', kind: 'frame', location: 'room3', title: 'Golden Picture Frame', photoUrl: '/images/birthday-photo-4.webp', message: 'Treasured Gallery Portrait uncovered for Subham Smaranika from the Golden Frame exhibit!' },
-    { id: 'ex-wish', kind: 'wish', location: 'room4', title: 'Secret Scroll Wish', message: 'May this birthday mark the beginning of Smaranika Angel’s boldest, happiest chapter yet!' },
+    { id: 'ex-star', kind: 'star', location: 'entrance', title: 'Glowing Exhibit Star', message: 'A hidden star glows for Subham Smaranika Angel — wishing you clarity and happiness all year long!' },
+    { id: 'ex-gift', kind: 'gift', location: 'room1', title: 'Hidden Keepsake Gift', message: 'Small Mystery Keepsake for Subham Smaranika Angel: May unexpected delightful moments greet you wherever this new year leads.' },
+    { id: 'ex-crystal', kind: 'crystal', location: 'room2', title: 'Floating Prism Crystal', message: 'Crystal Reflection for Subham Smaranika Angel: True elegance shines through curiosity, determination, and kindness.' },
+    { id: 'ex-frame', kind: 'frame', location: 'room3', title: 'Golden Picture Frame', photoUrl: '/images/birthday-photo-4.webp', message: 'Treasured Gallery Portrait uncovered for Subham Smaranika Angel from the Golden Frame exhibit!' },
+    { id: 'ex-wish', kind: 'wish', location: 'room4', title: 'Secret Scroll Wish', message: 'May this birthday mark the beginning of Subham Smaranika Angel’s boldest, happiest chapter yet!' },
   ],
 };
 
 export const DEFAULT_SITE_STATE = {
   herName: 'Subham Smaranika Angel',
   heroSubtitle:
-    'Today is not just another day—it is a bright celebration of Subham Smaranika Angel.',
+    'Today is all about celebrating you, your beautiful smile, and all the wonderful moments waiting ahead. May your new chapter be filled with happiness, laughter and countless reasons to smile. Happy Birthday!',
   openingHeadline: 'A SPECIAL DAY FOR A SPECIAL PERSON',
   openingButtonText: 'WELCOME TO YOUR WORLD ✨',
   birthdayDate: '',
-  letterTitle: 'A SPECIAL BIRTHDAY NOTE 💌',
-  letterGreeting: 'Wishing You the Happiest Birthday, Subham Smaranika Angel,',
-  letterBody:
-    'On your special day, wishing you endless happiness, wonderful opportunities, countless reasons to smile, and all the success you dream of. Keep shining, keep smiling, and keep achieving amazing things. Happy Birthday, Subham Smaranika Angel! 🎉',
-  letterClosing: 'Warmest Birthday Wishes ✨',
+  letterTitle: PERSONAL_BIRTHDAY_LETTER.envelopeTitle,
+  letterGreeting: PERSONAL_BIRTHDAY_LETTER.greeting,
+  letterBody: DEFAULT_LETTER_BODY,
+  letterClosing: PERSONAL_BIRTHDAY_LETTER.closing,
   dedicatedTitle: 'A Little Something For You 🎉',
   dedicatedBody:
     'Today is a bright reminder of how inspiring, capable, and genuinely appreciated you are, Subham Smaranika Angel. May every step ahead bring you calm confidence, cheerful laughter, vibrant health, and unforgettable adventures.',
@@ -518,7 +590,7 @@ export const DEFAULT_SITE_STATE = {
   allExploredMessage:
     'You explored every chapter of this birthday adventure, Subham Smaranika Angel! Wishing you an unforgettable year filled with happiness, success, and adventure. ✨🎉',
   finaleMessage:
-    'MAY YOUR LIFE ALWAYS BE FILLED WITH HAPPINESS, SUCCESS, ADVENTURE AND BEAUTIFUL MEMORIES.',
+    'Some moments are worth revisiting, some wishes are worth keeping, and some days deserve to be celebrated again and again.\n\nMay your journey ahead be full of happiness, confidence, wonderful opportunities and beautiful memories.\n\nKeep smiling, keep shining and keep being yourself.\n\nHappy Birthday, Subham Smaranika Angel!',
   animationSettings: {
     particlesIntensity: 'high',
     enableConfetti: true,

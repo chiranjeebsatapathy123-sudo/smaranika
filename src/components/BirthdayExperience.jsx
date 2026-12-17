@@ -8,32 +8,15 @@ import LoadingScreen from './LoadingScreen';
 import EyePortal from './EyePortal';
 import BirthdayHero from './BirthdayHero';
 import OneClickWish from './OneClickWish';
-import QuoteGarden from './QuoteGarden';
 import PhotoGallery from './PhotoGallery';
-import WorldOfMoments3D from './WorldOfMoments3D';
-import BirthdayTimeline from './BirthdayTimeline';
-import ThroughTheMoments from './ThroughTheMoments';
-import ThreeBirthdayUniverse from './ThreeBirthdayUniverse';
-import NameSurprises from './NameSurprises';
-import PickASurprise from './PickASurprise';
-import PhotoPuzzle from './PhotoPuzzle';
 import SecretLetter from './SecretLetter';
 import BirthdayCake from './BirthdayCake';
-import ExtraSurprises from './ExtraSurprises';
 import PersonalMessagePage from './PersonalMessagePage';
 import FinalCelebration from './FinalCelebration';
 import NavigationAndControls from './NavigationAndControls';
 import SceneStage from './SceneStage';
-import WorldAdventureHub from './WorldAdventureHub';
-import TimeMachineHub from './TimeMachineHub';
-import MuseumExperienceHub from './MuseumExperienceHub';
-import InteractiveChoicesHub from './InteractiveChoicesHub';
-import SurpriseDoorsSection from './SurpriseDoorsSection';
-import {
-  SecretRoomModal,
-  SecretRoomPortalButton,
-  SecretRoomsTrackerBanner,
-} from './HiddenSecretRooms';
+import OptionalExplorationsHub from './OptionalExplorationsHub';
+import { SecretRoomModal, SecretRoomPortalButton } from './HiddenSecretRooms';
 import {
   ChallengeCompletionModal,
   HiddenSecretTrigger,
@@ -48,29 +31,36 @@ const PREF_KEY = 'ocow_preferences_v2';
 const SECRETS_KEY = 'ocow_world_stars_v10';
 const SECRET_ROOMS_KEY = 'ocow_secret_rooms_v1';
 const TM_MISSIONS_KEY = 'ocow_tm_missions_v1';
+const FAV_PHOTOS_KEY = 'ocow_fav_photos_v1';
 const EXPLORER_SECTIONS = [
   'hero',
-  'museum',
-  'time-machine',
-  'choices',
-  'world-map',
-  'surprise-doors',
-  'secret-rooms',
-  'wishes',
-  'quotes',
   'gallery',
-  'world-moments',
-  'timeline',
-  'through-moments',
-  'universe',
-  'name-surprises',
-  'pick-surprise',
-  'puzzle',
+  'wishes',
   'letter',
   'cake',
-  'extras',
   'finale',
+  'explorations',
 ];
+
+const EXPLORATION_TARGET_MAP = {
+  museum: 'museum',
+  'time-machine': 'time-machine',
+  'world-map': 'world-map',
+  'photo-story': 'photo-story',
+  'world-moments': 'photo-story',
+  timeline: 'photo-story',
+  'through-moments': 'photo-story',
+  quotes: 'quotes',
+  'surprise-doors': 'surprise-doors',
+  'pick-surprise': 'surprise-doors',
+  universe: 'universe',
+  'name-surprises': 'universe',
+  extras: 'universe',
+  puzzle: 'puzzle',
+  'secret-rooms': 'secret-rooms',
+  choices: 'secret-rooms',
+  'secret-garden': 'secret-garden',
+};
 
 function loadPreferences() {
   try {
@@ -156,10 +146,57 @@ export default function BirthdayExperience({ siteConfig }) {
   const [exploredSet, setExploredSet] = useState(() => new Set(['hero']));
   const [allExploredModalOpen, setAllExploredModalOpen] = useState(false);
   const [allExploredShownOnce, setAllExploredShownOnce] = useState(false);
+  const [activeExploration, setActiveExploration] = useState(null);
+  const [favouritePhotoIds, setFavouritePhotoIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(FAV_PHOTOS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Storage disabled or unavailable
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      if (favouritePhotoIds.length === 0) {
+        localStorage.removeItem(FAV_PHOTOS_KEY);
+      } else {
+        localStorage.setItem(FAV_PHOTOS_KEY, JSON.stringify(favouritePhotoIds));
+      }
+    } catch {
+      // Ignore storage quota/disabled errors gracefully
+    }
+  }, [favouritePhotoIds]);
+
+  const toggleFavouritePhoto = useCallback((photoId) => {
+    if (!photoId) return;
+    setFavouritePhotoIds((prev) =>
+      prev.includes(photoId) ? prev.filter((id) => id !== photoId) : [...prev, photoId]
+    );
+  }, []);
+
+  const clearFavouritePhotos = useCallback(() => {
+    setFavouritePhotoIds([]);
+    try {
+      localStorage.removeItem(FAV_PHOTOS_KEY);
+    } catch {
+      // Ignore storage unavailable errors
+    }
+  }, []);
 
   const photos = useMemo(() => siteConfig?.photos || [], [siteConfig?.photos]);
   const photoSets = useMemo(() => partitionPhotos(photos), [photos]);
   const entrancePhoto = photoSets.entrance || photos[0] || null;
+
+  useEffect(() => {
+    return () => {
+      audioEngine.pauseMusic(true);
+    };
+  }, []);
 
   useEffect(() => {
     const t = window.setTimeout(() => setIsLoading(false), 750);
@@ -319,12 +356,15 @@ export default function BirthdayExperience({ siteConfig }) {
     }, 2200);
   }, [reducedMotion]);
 
-  const handleEnterPortal = () => {
+  const handleBeginUnlock = () => {
     audioEngine.playPortalUnlock();
     if (musicPreferredOn) {
       audioEngine.startMusic();
       setIsMusicPlaying(true);
     }
+  };
+
+  const handleEnterPortal = () => {
     setHasEntered(true);
     setShowDedicatedPage(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -356,26 +396,38 @@ export default function BirthdayExperience({ siteConfig }) {
 
   const handleNavigateChapter = (id) => {
     audioEngine.playSoftClick();
+    const mappedExploration = EXPLORATION_TARGET_MAP[id];
+    const scrollTargetId = mappedExploration ? 'explorations' : id;
+    if (mappedExploration) {
+      setActiveExploration(mappedExploration);
+    }
+
+    const behavior = reducedMotion ? 'auto' : 'smooth';
     if (showDedicatedPage) {
       setShowDedicatedPage(false);
       window.setTimeout(() => {
-        const el = document.getElementById(id);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 120);
+        const el = document.getElementById(scrollTargetId);
+        if (el) el.scrollIntoView({ behavior, block: 'start' });
+      }, 140);
       return;
     }
-    const el = document.getElementById(id);
+    const el = document.getElementById(scrollTargetId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior, block: 'start' });
     }
   };
 
   const handleReplay = () => {
     audioEngine.playSoftClick();
     setShowDedicatedPage(false);
+    setActiveExploration(null);
+    setActiveSecret(null);
+    setActiveSecretRoom(null);
+    setChallengeCompleteOpen(false);
+    setAllExploredModalOpen(false);
     setHasEntered(false);
     setScrollProgress(0);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleDiscoverSecret = (secret, event) => {
@@ -494,6 +546,7 @@ export default function BirthdayExperience({ siteConfig }) {
               openingButtonText={siteConfig?.openingButtonText}
               enable3D={animSettings.enable3DCamera !== false}
               reducedMotion={reducedMotion}
+              onBeginUnlock={handleBeginUnlock}
               onEnter={handleEnterPortal}
               onSpawnHearts={spawnSparks}
               isMusicPlaying={isMusicPlaying}
@@ -552,6 +605,7 @@ export default function BirthdayExperience({ siteConfig }) {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.45 }}
                   >
+                    {/* CHAPTER 2: BIRTHDAY REVEAL */}
                     <SceneStage reducedMotion={reducedMotion}>
                       <BirthdayHero
                         herName={herName}
@@ -560,16 +614,105 @@ export default function BirthdayExperience({ siteConfig }) {
                         enableConfetti={animSettings.enableConfetti !== false}
                         wishes={siteConfig?.wishes || []}
                         reducedMotion={reducedMotion}
-                        onScrollToWishes={() => handleNavigateChapter('museum')}
+                        onScrollToWishes={() => handleNavigateChapter('gallery')}
                         secretNode={renderSecretNode('hero')}
                       />
                     </SceneStage>
 
+                    {/* CHAPTER 3: PHOTO MEMORIES */}
                     <SceneStage reducedMotion={reducedMotion}>
-                      <MuseumExperienceHub
+                      <PhotoGallery
+                        photos={photoSets.photoGallery}
+                        secretNode={renderSecretNode('gallery')}
+                        onSpawnHearts={spawnSparks}
+                        favouriteIds={favouritePhotoIds}
+                        onToggleFavourite={toggleFavouritePhoto}
+                      />
+                      <div className="mt-4 flex flex-wrap justify-center gap-3">
+                        {renderSecretRoomNode('photo-story')}
+                        {renderSecretRoomNode('magic-world')}
+                      </div>
+                    </SceneStage>
+
+                    {/* CHAPTER 4: ONE CLICK, ONE WISH */}
+                    <SceneStage reducedMotion={reducedMotion}>
+                      <OneClickWish
+                        wishes={siteConfig?.wishes || []}
+                        finaleWish={siteConfig?.finaleWish || ''}
+                        onSpawnHearts={spawnSparks}
+                        secretNode={renderSecretNode('wishes')}
+                      />
+                    </SceneStage>
+
+                    {/* CHAPTER 5: PERSONAL BIRTHDAY LETTER */}
+                    <SceneStage reducedMotion={reducedMotion}>
+                      <SecretLetter
+                        title={siteConfig?.letterTitle}
+                        greeting={siteConfig?.letterGreeting}
+                        body={siteConfig?.letterBody}
+                        closing={siteConfig?.letterClosing}
+                      />
+                    </SceneStage>
+
+                    {/* Gentle Transition Bridge Between Letter and Cake */}
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto flex max-w-md flex-col items-center px-5 py-6 text-center"
+                    >
+                      <div className="h-px w-full bg-gradient-to-r from-transparent via-champagne-300/45 to-transparent" />
+                      <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-champagne-300/25 bg-burgundy-950/75 px-4 py-1 text-[11px] font-medium italic text-champagne-200/80">
+                        <Sparkles className="h-3 w-3 text-champagne-300" />
+                        <span>From heartfelt words to candlelit wishes...</span>
+                      </span>
+                    </div>
+
+                    {/* CHAPTER 6: BIRTHDAY CAKE & GRAND FINALE */}
+                    <SceneStage reducedMotion={reducedMotion}>
+                      <BirthdayCake
+                        herName={herName}
+                        onEnsureMusicPlaying={handleEnsureMusicPlaying}
+                        enableConfetti={animSettings.enableConfetti !== false}
+                        reducedMotion={reducedMotion}
+                      />
+                      <div className="mt-4 flex justify-center">
+                        {renderSecretRoomNode('celebration')}
+                      </div>
+                    </SceneStage>
+
+                    <SceneStage reducedMotion={reducedMotion}>
+                      <FinalCelebration
+                        herName={herName}
+                        photos={photoSets.finaleSlideshow.filter((p) => p.inSlideshow !== false)}
+                        keepsakePhotos={photoSets.keepsakePhotos || []}
+                        favouriteIds={favouritePhotoIds}
+                        onToggleFavourite={toggleFavouritePhoto}
+                        onClearFavourites={clearFavouritePhotos}
+                        onNavigateChapter={handleNavigateChapter}
+                        finaleMessage={siteConfig?.finaleMessage}
+                        enableConfetti={animSettings.enableConfetti !== false}
+                        reducedMotion={reducedMotion}
+                        onReplay={handleReplay}
+                        onOpenDedicatedMessage={() => {
+                          audioEngine.playSoftClick();
+                          setShowDedicatedPage(true);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      />
+                    </SceneStage>
+
+                    {/* OPTIONAL EXPLORATIONS (Museum, Time Machine, Islands, Quote Garden, Timeline, Doors, Puzzle) */}
+                    <SceneStage reducedMotion={reducedMotion}>
+                      <OptionalExplorationsHub
+                        activeExploration={activeExploration}
+                        onSelectExploration={setActiveExploration}
                         herName={herName}
                         siteConfig={siteConfig}
-                        photos={photoSets.museumRoom1}
+                        photoSets={photoSets}
+                        secretsList={secretsList}
+                        discoveredSecrets={discoveredSecrets}
+                        secretRoomsList={secretRoomsList}
+                        discoveredRooms={discoveredRooms}
+                        missionProgress={missionProgress}
                         enableConfetti={animSettings.enableConfetti !== false}
                         reducedMotion={reducedMotion}
                         isMusicPlaying={isMusicPlaying}
@@ -579,239 +722,16 @@ export default function BirthdayExperience({ siteConfig }) {
                         onToggleMute={handleToggleMute}
                         onVolumeChange={setVolume}
                         onEnsureMusicPlaying={handleEnsureMusicPlaying}
-                      />
-                    </SceneStage>
-
-                    <SceneStage reducedMotion={reducedMotion}>
-                      <TimeMachineHub
-                        herName={herName}
-                        siteConfig={siteConfig}
-                        photos={photoSets.timeMachineMemories}
-                        surprisePhotos={photoSets.surprisesAndPuzzle}
-                        secretsList={secretsList}
-                        discoveredSecrets={discoveredSecrets}
-                        missionProgress={missionProgress}
-                        enableConfetti={animSettings.enableConfetti !== false}
-                        reducedMotion={reducedMotion}
                         onDiscoverSecret={handleDiscoverSecret}
                         onMissionAction={handleMissionAction}
-                        onEnsureMusicPlaying={handleEnsureMusicPlaying}
-                        onReplayEntireExperience={handleReplay}
+                        onEnterSecretRoom={handleEnterSecretRoom}
+                        onSpawnSparks={spawnSparks}
+                        onNavigateChapter={handleNavigateChapter}
+                        onReplay={handleReplay}
+                        renderSecretNode={renderSecretNode}
+                        renderSecretRoomNode={renderSecretRoomNode}
                       />
                     </SceneStage>
-
-                    <SceneStage reducedMotion={reducedMotion}>
-                      <InteractiveChoicesHub
-                        herName={herName}
-                        enableConfetti={animSettings.enableConfetti !== false}
-                        reducedMotion={reducedMotion}
-                        onSelectTarget={handleNavigateChapter}
-                      />
-                    </SceneStage>
-
-                    <SceneStage reducedMotion={reducedMotion}>
-                      <SecretRoomsTrackerBanner
-                        rooms={secretRoomsList}
-                        discoveredRooms={discoveredRooms}
-                        onEnterRoom={handleEnterSecretRoom}
-                        onUnlockFinale={() => handleNavigateChapter('finale')}
-                      />
-                    </SceneStage>
-
-                    <SceneStage reducedMotion={reducedMotion}>
-                      <WorldAdventureHub
-                        herName={herName}
-                        siteConfig={siteConfig}
-                        photos={photoSets.worldMapIsland}
-                        secretsList={secretsList}
-                        discoveredSecrets={discoveredSecrets}
-                        enableConfetti={animSettings.enableConfetti !== false}
-                        reducedMotion={reducedMotion}
-                        onDiscoverSecret={handleDiscoverSecret}
-                        onEnsureMusicPlaying={handleEnsureMusicPlaying}
-                        onSpawnHearts={spawnSparks}
-                        onReplayEntireExperience={handleReplay}
-                      />
-                    </SceneStage>
-
-                    {(siteConfig?.cinemaConfig?.sceneOrder || [
-                      'magic-world',
-                      'photo-story',
-                      'surprise-doors',
-                      'celebration',
-                      'finale',
-                    ]).map((sceneKey) => {
-                      if (sceneKey === 'magic-world') {
-                        return (
-                          <React.Fragment key="scene-magic-world">
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <ThreeBirthdayUniverse
-                                herName={herName}
-                                wishes={siteConfig?.wishes || []}
-                                reducedMotion={reducedMotion}
-                              />
-                              <div className="mt-4 flex justify-center">
-                                {renderSecretRoomNode('magic-world')}
-                              </div>
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <NameSurprises
-                                herName={herName}
-                                enableConfetti={animSettings.enableConfetti !== false}
-                              />
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <OneClickWish
-                                wishes={siteConfig?.wishes || []}
-                                finaleWish={siteConfig?.finaleWish || ''}
-                                onSpawnHearts={spawnSparks}
-                                secretNode={renderSecretNode('wishes')}
-                              />
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <QuoteGarden
-                                quotes={siteConfig?.quotes || []}
-                                secretNode={renderSecretNode('quotes')}
-                              />
-                            </SceneStage>
-                          </React.Fragment>
-                        );
-                      }
-
-                      if (sceneKey === 'photo-story') {
-                        return (
-                          <React.Fragment key="scene-photo-story">
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <PhotoGallery
-                                photos={photoSets.photoGallery}
-                                secretNode={renderSecretNode('gallery')}
-                              />
-                              <div className="mt-4 flex justify-center">
-                                {renderSecretRoomNode('photo-story')}
-                              </div>
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <WorldOfMoments3D
-                                photos={photoSets.worldOfMoments}
-                                reducedMotion={reducedMotion}
-                              />
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <BirthdayTimeline
-                                photos={photoSets.birthdayTimeline}
-                                secretNode={renderSecretNode('timeline')}
-                              />
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <ThroughTheMoments
-                                photos={photoSets.throughTheMoments}
-                                herName={herName}
-                                enableConfetti={animSettings.enableConfetti !== false}
-                                reducedMotion={reducedMotion}
-                              />
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <PhotoPuzzle
-                                photos={photoSets.surprisesAndPuzzle}
-                                enableConfetti={animSettings.enableConfetti !== false}
-                                onSolved={() => handleMissionAction('puzzle')}
-                              />
-                            </SceneStage>
-                          </React.Fragment>
-                        );
-                      }
-
-                      if (sceneKey === 'surprise-doors') {
-                        return (
-                          <React.Fragment key="scene-surprise-doors">
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <SurpriseDoorsSection
-                                herName={herName}
-                                wishes={siteConfig?.wishes || []}
-                                quotes={siteConfig?.quotes || []}
-                                photos={photoSets.surprisesAndPuzzle}
-                                doorConfig={siteConfig?.cinemaConfig?.doorConfig}
-                                enableConfetti={animSettings.enableConfetti !== false}
-                                reducedMotion={reducedMotion}
-                                secretRoomTrigger={renderSecretRoomNode('surprise-doors')}
-                              />
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <PickASurprise
-                                photos={photoSets.surprisesAndPuzzle}
-                                wishes={siteConfig?.wishes || []}
-                                enableConfetti={animSettings.enableConfetti !== false}
-                              />
-                            </SceneStage>
-                          </React.Fragment>
-                        );
-                      }
-
-                      if (sceneKey === 'celebration') {
-                        return (
-                          <React.Fragment key="scene-celebration">
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <SecretLetter
-                                title={siteConfig?.letterTitle}
-                                greeting={siteConfig?.letterGreeting}
-                                body={siteConfig?.letterBody}
-                                closing={siteConfig?.letterClosing}
-                              />
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <BirthdayCake
-                                herName={herName}
-                                onEnsureMusicPlaying={handleEnsureMusicPlaying}
-                                enableConfetti={animSettings.enableConfetti !== false}
-                                reducedMotion={reducedMotion}
-                              />
-                              <div className="mt-4 flex justify-center">
-                                {renderSecretRoomNode('celebration')}
-                              </div>
-                            </SceneStage>
-
-                            <SceneStage reducedMotion={reducedMotion}>
-                              <ExtraSurprises
-                                giftNotes={siteConfig?.giftNotes || []}
-                                cheerMessage={siteConfig?.cheerMessage}
-                                onSpawnHearts={spawnSparks}
-                              />
-                            </SceneStage>
-                          </React.Fragment>
-                        );
-                      }
-
-                      if (sceneKey === 'finale') {
-                        return (
-                          <SceneStage key="scene-finale" reducedMotion={reducedMotion}>
-                            <FinalCelebration
-                              herName={herName}
-                              photos={photoSets.finaleSlideshow.filter((p) => p.inSlideshow !== false)}
-                              finaleMessage={siteConfig?.finaleMessage}
-                              enableConfetti={animSettings.enableConfetti !== false}
-                              reducedMotion={reducedMotion}
-                              onReplay={handleReplay}
-                              onOpenDedicatedMessage={() => {
-                                audioEngine.playSoftClick();
-                                setShowDedicatedPage(true);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                            />
-                          </SceneStage>
-                        );
-                      }
-
-                      return null;
-                    })}
                   </motion.main>
                 )}
               </AnimatePresence>

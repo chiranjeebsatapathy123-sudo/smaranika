@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowUp,
   Check,
   KeyRound,
   MailOpen,
@@ -115,7 +116,7 @@ export default function NavigationAndControls({
 
           <nav
             aria-label="Birthday journey sections"
-            className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto px-1 xl:flex"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto px-2 lg:flex"
           >
             {visibleChapters.map((chap) => {
               const isActive = !isDedicatedPageOpen && chap.id === activeChapter;
@@ -214,7 +215,7 @@ export default function NavigationAndControls({
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-champagne-300/30 bg-obsidian/60 text-champagne-200 xl:hidden"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-champagne-300/30 bg-obsidian/60 text-champagne-200 lg:hidden"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -289,12 +290,12 @@ export default function NavigationAndControls({
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="luxury-glass-gold mx-auto mt-2 max-w-7xl rounded-2xl p-4 xl:hidden"
-          >
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="luxury-glass-gold mx-auto mt-2 max-w-7xl rounded-2xl p-4 lg:hidden"
+            >
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {visibleChapters.map((chap, idx) => {
                 const isActive = !isDedicatedPageOpen && chap.id === activeChapter;
@@ -357,6 +358,25 @@ export default function NavigationAndControls({
               </div>
             </div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Back-to-Top Button */}
+      <AnimatePresence>
+        {scrollProgress > 0.16 && !isDedicatedPageOpen && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, scale: 0.85, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85, y: 12 }}
+            whileHover={{ scale: 1.08, boxShadow: '0 0 28px rgba(230,194,122,0.45)' }}
+            whileTap={{ scale: 0.94 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Back to top"
+            className="luxury-glass-gold fixed bottom-5 right-5 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-champagne-300/50 text-champagne-200 shadow-gold hover:text-champagne-100"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </motion.button>
         )}
       </AnimatePresence>
     </header>
