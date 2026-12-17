@@ -79,6 +79,12 @@ function mediaManifestPlugin() {
       server.watcher.on('unlink', reloadIfMedia);
       server.watcher.on('change', reloadIfMedia);
     },
+    closeBundle() {
+      const distImages = path.resolve(process.cwd(), 'dist', 'images');
+      if (fs.existsSync(distImages)) {
+        fs.rmSync(distImages, { recursive: true, force: true });
+      }
+    },
   };
 }
 

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_SITE_STATE } from './defaultState.js';
 import { DEFAULT_UNLOCK_CONFIG, sanitizeUnlockConfig } from './timeLock.js';
@@ -13,8 +14,12 @@ import {
   KEEPSAKE_NOTES,
 } from '../src/data/keepsakeData.js';
 
-const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'smaran-data')
+  : path.resolve(process.cwd(), 'server', 'data');
 const STATE_FILE = path.join(DATA_DIR, 'site-state.json');
+let memoryStore = null;
 
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -57,10 +62,20 @@ function createInitialStore() {
 }
 
 export function loadStore() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (IS_SERVERLESS && memoryStore) return memoryStore;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  } catch {
+    // Ignore read-only environments
+  }
   if (!fs.existsSync(STATE_FILE)) {
     const initial = createInitialStore();
-    fs.writeFileSync(STATE_FILE, JSON.stringify(initial, null, 2), 'utf8');
+    memoryStore = initial;
+    try {
+      fs.writeFileSync(STATE_FILE, JSON.stringify(initial, null, 2), 'utf8');
+    } catch {
+      // Ignore if read-only
+    }
     return initial;
   }
   try {
@@ -78,13 +93,19 @@ export function loadStore() {
         parsed.published.unlockConfig,
         parsed.unlockConfig
       );
+      memoryStore = parsed;
       return parsed;
     }
   } catch {
     // Reinitialize if malformed
   }
   const initial = createInitialStore();
-  fs.writeFileSync(STATE_FILE, JSON.stringify(initial, null, 2), 'utf8');
+  memoryStore = initial;
+  try {
+    fs.writeFileSync(STATE_FILE, JSON.stringify(initial, null, 2), 'utf8');
+  } catch {
+    // Ignore if read-only
+  }
   return initial;
 }
 
@@ -113,12 +134,17 @@ export function getOwnerValidationReport(draftState) {
 }
 
 export function saveStore(store) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
   const next = {
     ...store,
     updatedAt: new Date().toISOString(),
   };
-  fs.writeFileSync(STATE_FILE, JSON.stringify(next, null, 2), 'utf8');
+  memoryStore = next;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(STATE_FILE, JSON.stringify(next, null, 2), 'utf8');
+  } catch {
+    // Ignore read-only environments gracefully
+  }
   return next;
 }
 

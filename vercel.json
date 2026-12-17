@@ -1,7 +1,14 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{public/images/**,server/**,src/data/**,src/utils/photoQuoteRegistry.js,src/utils/photoPartitions.js}"
+    }
+  },
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index?__path=/api/$1" },
+    { "source": "/images/(.*)", "destination": "/api/index?__path=/images/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -1,29 +1,54 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'smaran-auth')
+  : path.resolve(process.cwd(), 'server', 'data');
 const AUTH_FILE = path.join(DATA_DIR, 'owner-auth.json');
 const SECRET_KEY_FILE = path.join(DATA_DIR, 'session-secret.key');
 const ACCESS_HINT_FILE = path.resolve(process.cwd(), 'server', 'OWNER_ACCESS.txt');
 export const SESSION_COOKIE_NAME = 'ocow_owner_session';
 
 const loginAttempts = new Map();
+let memorySessionSecret = null;
 
 function ensureDataDir() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  } catch {
+    // Ignore on read-only file systems
+  }
 }
 
 function getSessionSecret() {
-  ensureDataDir();
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 24) {
     return process.env.SESSION_SECRET;
   }
-  if (fs.existsSync(SECRET_KEY_FILE)) {
-    return fs.readFileSync(SECRET_KEY_FILE, 'utf8').trim();
+  if (IS_SERVERLESS && process.env.OWNER_PASSWORD) {
+    return crypto
+      .createHmac('sha256', 'smaranika-vercel-session-key')
+      .update(process.env.OWNER_PASSWORD)
+      .digest('hex');
   }
+  ensureDataDir();
+  if (fs.existsSync(SECRET_KEY_FILE)) {
+    try {
+      return fs.readFileSync(SECRET_KEY_FILE, 'utf8').trim();
+    } catch {
+      // Fallback below
+    }
+  }
+  if (memorySessionSecret) return memorySessionSecret;
   const generated = crypto.randomBytes(32).toString('hex');
-  fs.writeFileSync(SECRET_KEY_FILE, generated, { encoding: 'utf8', mode: 0o600 });
+  memorySessionSecret = generated;
+  try {
+    fs.writeFileSync(SECRET_KEY_FILE, generated, { encoding: 'utf8', mode: 0o600 });
+  } catch {
+    // Ignore if filesystem read-only
+  }
   return generated;
 }
 
@@ -41,6 +66,9 @@ export function verifyPassword(password, salt, expectedHash) {
 }
 
 export function ensureOwnerCredentials() {
+  if (process.env.OWNER_PASSWORD) {
+    return hashPassword(process.env.OWNER_PASSWORD, 'env-owner-salt-v1');
+  }
   ensureDataDir();
   if (fs.existsSync(AUTH_FILE)) {
     try {
@@ -54,15 +82,23 @@ export function ensureOwnerCredentials() {
   const initialPassword =
     process.env.OWNER_PASSWORD || `Birth-${crypto.randomBytes(6).toString('base64url')}`;
   const creds = hashPassword(initialPassword);
-  fs.writeFileSync(AUTH_FILE, JSON.stringify(creds, null, 2), { encoding: 'utf8', mode: 0o600 });
+  try {
+    fs.writeFileSync(AUTH_FILE, JSON.stringify(creds, null, 2), { encoding: 'utf8', mode: 0o600 });
+  } catch {
+    // Ignore on serverless
+  }
 
-  if (!process.env.OWNER_PASSWORD) {
-    fs.writeFileSync(
-      ACCESS_HINT_FILE,
-      `Owner Studio Password (keep private — never commit this file):\n${initialPassword}\n\nYou can change this anytime by running:\nnpm run set-password -- <your-new-password>\n`,
-      { encoding: 'utf8', mode: 0o600 }
-    );
-    console.log(`[Owner Auth] Initialized owner password. Stored privately in server/OWNER_ACCESS.txt`);
+  if (!process.env.OWNER_PASSWORD && !IS_SERVERLESS) {
+    try {
+      fs.writeFileSync(
+        ACCESS_HINT_FILE,
+        `Owner Studio Password (keep private — never commit this file):\n${initialPassword}\n\nYou can change this anytime by running:\nnpm run set-password -- <your-new-password>\n`,
+        { encoding: 'utf8', mode: 0o600 }
+      );
+      console.log(`[Owner Auth] Initialized owner password. Stored privately in server/OWNER_ACCESS.txt`);
+    } catch {
+      // Ignore
+    }
   }
 
   return creds;
